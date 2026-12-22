@@ -1,0 +1,128 @@
+@font-face {
+  font-family: 'Iosevka Patina';
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/iosevka-500.woff2') format('woff2');
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --fg: #f0f1eb;
+  --muted: #b4b8af;
+  --accent: #b8d0aa;
+  --glass: #10130f66;
+  --line: #ffffff1f;
+  --r: 11px;
+  --field: color-mix(in srgb, var(--fg) 6%, transparent);
+  --cat: url('../assets/cat-lines.png');
+  --brand: 'Iosevka Patina', ui-monospace, 'SF Mono', Menlo, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+body {
+  position: relative;
+  min-height: 100vh;
+  overflow: auto;
+  color: var(--fg);
+  font-family: var(--sans);
+  background: #202420;
+  transition: background 0.3s;
+}
+body {
+  --shape: var(--cat);
+}
+body[data-cs='filled'],
+body[data-cs='glass'] {
+  --shape: var(--catf, var(--cat));
+}
+body[data-tone='light'] {
+  --glass: #ffffffa6;
+  --line: #0000001f;
+  --field: #ffffffb8;
+}
+#wallpaper-layer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+body[data-wallpaper='custom'] #wallpaper-layer,
+body[data-wallpaper='photo'] #wallpaper-layer {
+  opacity: 1;
+}
+.catmark {
+  position: fixed;
+  z-index: 0;
+  right: -4vmin;
+  bottom: -7vmin;
+  width: 66vmin;
+  max-width: 680px;
+  height: 52vmin;
+  max-height: 537px;
+  width: min(66vmin, 680px);
+  aspect-ratio: 640/506;
+  pointer-events: none;
+  display: none;
+  -webkit-mask: var(--shape) center/contain no-repeat;
+  mask: var(--shape) center/contain no-repeat;
+}
+button {
+  font: inherit;
+}
+.customize {
+  position: fixed;
+  z-index: 2;
+  right: 16px;
+  bottom: 16px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--fg);
+  opacity: 0.55;
+  cursor: pointer;
+  transition:
+    opacity 0.2s,
+    background 0.2s;
+}
+.customize:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+.customize svg {
+  width: 19px;
+  height: 19px;
+}
+:is(
+  .customize,
+  .close,
+  .engine-btn,
+  .engine-opt,
+  .wp,
+  .tab,
+  .bookmark-link,
+  .wide,
+  .fix button
+):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

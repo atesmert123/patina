@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en" data-mode="__MODE__">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* Shared look of every built-in page. Colours come from pages::palette. */
+:root {
+  --bg: __BG__;
+  --fg: __FG__;
+  --mut: __MUT__;
+  --line: __LINE__;
+  --acc: __ACC__;
+  --on-acc: __ONACC__;
+  --card: color-mix(in srgb, var(--fg) 4.5%, var(--bg));
+  --field: color-mix(in srgb, #000 16%, var(--bg));
+  --hover: color-mix(in srgb, var(--fg) 7%, transparent);
+  --tint: color-mix(in srgb, var(--acc) 18%, transparent);
+  --acc-text: color-mix(in srgb, var(--acc) 82%, var(--fg));
+  --bad: #f2938b;
+  --nav-h: 47px;
+  --pad: 16px;
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+:root[data-mode="light"] {
+  --card: color-mix(in srgb, #fff 62%, var(--bg));
+  --field: #fff;
+  --acc-text: color-mix(in srgb, var(--acc) 62%, var(--fg));
+  --bad: #b3372c;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); overflow-y: scroll; scrollbar-color: color-mix(in srgb, var(--fg) 30%, transparent) var(--bg); }
+body {
+  margin: 0;
+  color: var(--fg);
+  background: var(--bg);
+  font: 13.5px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+:focus { outline: 0; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* Page switcher */
+nav.pages {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  height: var(--nav-h);
+  align-items: center;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+nav.pages::-webkit-scrollbar { display: none; }
+nav.pages a {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 8px;
+  color: var(--mut);
+  font-size: 13px;
+  text-decoration: none;
+}
+nav.pages a:hover { background: var(--hover); color: var(--fg); }
+nav.pages a.cur { background: var(--tint); color: var(--fg); font-weight: 550; }
+
+/* Text */
+main { max-width: 800px; margin: 0 auto; padding: 30px 24px 90px; }
+h1 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.012em; line-height: 1.25; }
+h2 { margin: 26px 2px 9px; font-size: 13px; font-weight: 650; }
+p.lead { max-width: 62ch; margin: 6px 0 20px; color: var(--mut); }
+.empty { padding: 56px 20px; color: var(--mut); text-align: center; }
+.empty b { display: block; margin-bottom: 4px; color: var(--fg); font-size: 15px; font-weight: 600; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-bottom: 18px; }
+.bar h1 { margin-right: 8px; }
+.bar input { flex: 1 1 200px; }
+
+/* Controls */
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  white-space: nowrap;
+  cursor: pointer;
+}
+button:hover { background: color-mix(in srgb, var(--fg) 11%, var(--bg)); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .45; cursor: default; transform: none; }
+button.primary { border-color: transparent; background: var(--acc); color: var(--on-acc); font-weight: 600; }
+button.primary:hover { background: color-mix(in srgb, var(--acc) 88%, var(--fg)); }
+button.quiet { border-color: transparent; background: transparent; color: var(--mut); }
+button.quiet:hover { background: var(--hover); color: var(--fg); }
+button.armed, button.quiet.armed { border-color: transparent; background: var(--bad); color: #fff; }
+:root[data-mode="dark"] button.armed { color: #2a0f0c; }
+button.icon { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; flex: none; }
+button svg, .glyph svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+input:not([type]), input[type=text], input[type=url], input[type=search], select, textarea {
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--field);
+}
+textarea { height: auto; padding: 8px 11px; resize: vertical; }
+input::placeholder { color: var(--mut); opacity: .85; }
+input:not([type=checkbox]):not([type=range]):focus, select:focus, textarea:focus {
+  outline: 0;
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 24%, transparent);
+}
+input.bad { border-color: var(--bad) !important; }
+input[type=search] { -webkit-appearance: none; appearance: none; }
+input[type=search]::-webkit-search-cancel-button { filter: grayscale(1); }
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a9188' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+}
+input[type=checkbox]:not(.switch) {
+  -webkit-appearance: none;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid color-mix(in srgb, var(--fg) 38%, transparent);
+  border-radius: 5px;
+  cursor: pointer;
+}
+input[type=checkbox]:not(.switch):hover { border-color: var(--acc); }
+input[type=checkbox]:not(.switch):checked { border-color: var(--acc); background: var(--acc); }
+input[type=checkbox]:not(.switch):checked::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--on-acc);
+  -webkit-mask: var(--check) center/contain no-repeat;
+  mask: var(--check) center/contain no-repeat;
+}
+
+/* Cards made of rows */
+.card { margin: 0 0 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); }
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 9px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.card > .row:first-child { border-top: 0; }
+.row .k { flex: none; width: 160px; color: var(--mut); }
+.row .v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.badge { padding: 2px 8px; border-radius: 99px; background: var(--hover); color: var(--mut); font-size: 12px; }
+.badge.on { background: var(--tint); color: var(--acc-text); }
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 23px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  font: 500 11.5px ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+/* Lists of sites and files */
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: hsl(var(--hue, 90) 28% 34%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+:root[data-mode="light"] .tile { background: hsl(var(--hue, 90) 32% 46%); }
+.clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { color: var(--mut); font-size: 12px; }
+
+/* Bar shown while entries are selected */
+.selbar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--fg) 9%, var(--bg));
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .32);
+}
+.selbar span { margin-right: 6px; white-space: nowrap; }
+
+dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  color: var(--fg);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .45);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .42); }
+dialog h2 { margin: 0 0 14px; font-size: 16px; }
+dialog label { display: grid; gap: 5px; margin-bottom: 12px; color: var(--mut); font-size: 12px; }
+dialog label input { color: var(--fg); font-size: 13.5px; }
+dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.problem { margin: 0; color: var(--bad); font-size: 12.5px; }
+
+@media (max-width: 620px) {
+  :root { --pad: 13px; }
+  main { padding: 22px 14px 90px; }
+  nav.pages { padding: 0 8px; }
+  .bar h1 { margin-right: auto; }
+  .bar input { order: 1; flex-basis: 100%; }
+  .row .k { width: 118px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+<script>
+// Helpers shared by every built-in page. Site text only ever goes through textContent.
+const $ = id => document.getElementById(id);
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
+const post = message => {
+  try { window.ipc.postMessage(message); return true; } catch (_) { return false; }
+};
+const enc = encodeURIComponent;
+const host = url => {
+  try { return new URL(url).host.replace(/^www\./, '') || url; } catch (_) { return url || ''; }
+};
+const isWeb = url => /^https?:\/\//i.test(url || '');
+
+/** Create an element: el('a', {class: 'x', text: title, onclick: fn, 'aria-label': 'y'}, child…) */
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === 'text') node.textContent = value;
+    else if (key === 'class') node.className = value;
+    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? '' : value);
+  }
+  node.append(...children.filter(child => child !== null && child !== undefined && child !== false));
+  return node;
+}
+
+const ICONS = {
+  close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  gear: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+  brush: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>',
+  toolbar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/>',
+  tabs: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
+  spaces: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
+  search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  keys: '<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
+  book: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+  puzzle: '<path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/>',
+  box: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+};
+/** Fixed artwork from the table above; never page data. */
+function glyph(name) {
+  const node = el('span', { class: 'glyph', 'aria-hidden': 'true' });
+  node.innerHTML = '<svg viewBox="0 0 24 24">' + (ICONS[name] || '') + '</svg>';
+  return node.firstChild;
+}
+
+/** Letter tile for a site: no favicon request, so opening a list contacts nobody. */
+function tile(url) {
+  const name = host(url);
+  let hue = 0;
+  for (const c of name) hue = (hue * 31 + c.charCodeAt(0)) % 360;
+  const node = el('span', { class: 'tile', 'aria-hidden': 'true', text: name.charAt(0) || '?' });
+  node.style.setProperty('--hue', hue);
+  return node;
+}
+
+/** Destructive buttons ask once more in place instead of opening a dialog. */
+function confirmTwice(button, question, run) {
+  let timer = 0;
+  const label = button.textContent;
+  const disarm = () => {
+    clearTimeout(timer);
+    timer = 0;
+    button.classList.remove('armed');
+    button.textContent = label;
+  };
+  button.addEventListener('click', event => {
+    event.stopPropagation();
+    if (timer) { disarm(); run(); return; }
+    button.classList.add('armed');
+    button.textContent = question;
+    timer = setTimeout(disarm, 3500);
+  });
+}
+
+/** Link to a saved page. Web links navigate normally; anything else is left to the browser. */
+function siteLink(url, title, className) {
+  const link = el('a', { class: className, text: title || host(url), title: url, href: isWeb(url) ? url : '#' });
+  if (!isWeb(url)) {
+    link.addEventListener('click', event => { event.preventDefault(); post('open|' + enc(url)); });
+  }
+  return link;
+}
+
+const plural = (count, word) => count.toLocaleString() + ' ' + word + (count === 1 ? '' : 's');
+
+/** 'Mod+Shift+T' → ['⇧', '⌘', 'T'] on a Mac, ['Ctrl', 'Shift', 'T'] elsewhere. */
+function comboParts(combo) {
+  if (!combo) return [];
+  const names = MAC ? { Mod: '⌘', Ctrl: '⌃', Shift: '⇧', Alt: '⌥' } : { Mod: 'Ctrl' };
+  const arrows = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Tab: MAC ? '⇥' : 'Tab' };
+  const parts = combo.split('+');
+  const key = parts.pop() || '+';
+  if (MAC) parts.sort((a, b) => 'Ctrl Alt Shift Mod'.indexOf(a) - 'Ctrl Alt Shift Mod'.indexOf(b));
+  return parts.map(part => names[part] || part).concat(arrows[key] || (key.length === 1 ? key.toUpperCase() : key));
+}
+const keycaps = combo => comboParts(combo).map(part => el('kbd', { text: part }));
+</script>
+</head>
+<body>
+<nav class="pages" aria-label="Patina pages">
+  <a href="patina://history" data-p="history">History</a>
+  <a href="patina://downloads" data-p="downloads">Downloads</a>
+  <a href="patina://bookmarks" data-p="bookmarks">Bookmarks</a>
+  <a href="patina://extensions" data-p="extensions">Extensions</a>
+  <a href="patina://clear-data" data-p="clear-data">Clear data</a>
+  <a href="patina://shortcuts" data-p="shortcuts">Shortcuts</a>
+  <a href="patina://settings" data-p="settings">Settings</a>
+  <a href="patina://about" data-p="about">About</a>
+</nav>
+<script>
+document.querySelectorAll('nav.pages a').forEach(link => {
+  if (link.dataset.p === '__CURRENT__') {
+    link.classList.add('cur');
+    link.setAttribute('aria-current', 'page');
+    const strip = link.parentElement;
+    strip.scrollLeft = link.offsetLeft - strip.clientWidth / 2;
+  }
+  link.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.button) return;
+    event.preventDefault();
+    post('page|' + link.dataset.p);
+  });
+});
+</script>
+__BODY__
+</body>
+</html>

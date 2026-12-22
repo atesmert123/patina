@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patina suggestions</title>
+<style>
+body {
+  --bg: #202420; --fg: #ecefe7; --mut: #a9afa5; --line: rgb(255 255 255 / .12); --acc: #b8d0aa;
+  --panel: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --on: color-mix(in srgb, var(--acc) 20%, var(--panel));
+  --over: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+* { box-sizing: border-box; }
+* { scrollbar-color: rgb(128 128 128 / .5) transparent; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body {
+  color: var(--fg);
+  font: 400 13px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-user-select: none; user-select: none; cursor: default;
+}
+[hidden] { display: none !important; }
+svg { display: block; flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* suggest: a dropdown under the address bar; the margin leaves room for its shadow */
+.panel {
+  overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+  box-shadow: 0 4px 12px rgb(0 0 0 / .26);
+}
+body[data-mode="suggest"] .panel { margin: 2px 12px 16px; }
+body[data-mode="suggest"] .field { display: none; }
+
+/* palette and search: centred box over the dimmed page */
+body[data-mode="palette"] .veil, body[data-mode="search"] .veil {
+  position: fixed; inset: 0; padding: min(12vh, 110px) 16px 16px; background: rgb(0 0 0 / .34);
+  display: flex; flex-direction: column; align-items: center;
+}
+body:not([data-mode="suggest"]) .panel {
+  width: min(620px, 100%); max-height: min(460px, 100%);
+  display: flex; flex-direction: column;
+  border-radius: 14px; box-shadow: 0 16px 40px rgb(0 0 0 / .38);
+}
+.field { flex: none; display: flex; align-items: center; gap: 11px; height: 50px; padding: 0 17px; color: var(--mut); }
+.field svg { width: 18px; height: 18px; }
+.field input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none;
+  color: var(--fg); font: 400 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-user-select: text; user-select: text;
+}
+.field input::placeholder { color: var(--mut); opacity: 1; }
+
+#list { padding: 5px; }
+body:not([data-mode="suggest"]) #list { min-height: 0; overflow: hidden auto; border-top: 1px solid var(--line); scroll-padding: 5px; }
+.row { display: flex; align-items: center; gap: 11px; height: 34px; padding: 0 11px; border-radius: 8px; }
+.row:hover { background: var(--over); }
+.row.on { background: var(--on); }
+.ico { flex: none; width: 16px; height: 16px; color: var(--mut); }
+.ico img { display: block; width: 16px; height: 16px; border-radius: 3px; object-fit: contain; }
+.main { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 9px; }
+.title, .sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; unicode-bidi: isolate; }
+.title { flex: 0 0 auto; max-width: 72%; }
+.title:has(+ .sub:empty) { max-width: 100%; }
+.sub { flex: 1 1 0; min-width: 0; color: var(--mut); font-size: 12px; }
+.row b { font-weight: 650; color: var(--fg); }
+.end { flex: none; color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; }
+.head { padding: 9px 11px 4px; color: var(--mut); font-size: 11px; font-weight: 600; }
+.head:first-child { padding-top: 4px; }
+.none { padding: 14px 12px 15px; color: var(--mut); text-align: center; }
+</style>
+</head>
+<body data-mode="suggest">
+<svg hidden>
+  <symbol id="i-tab" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M14 4v4"/><path d="M18 4v4"/><path d="M2 8h20"/></symbol>
+  <symbol id="i-action" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+  <symbol id="i-url" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-closed" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+</svg>
+<div class="veil" id="veil" hidden>
+  <div class="panel" id="panel">
+    <div class="field">
+      <svg aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="query" type="text" role="combobox" aria-expanded="true" aria-controls="list" aria-autocomplete="list" aria-label="Search"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <div id="list" role="listbox" aria-label="Suggestions"></div>
+  </div>
+</div>
+<script>
+'use strict';
+(() => {
+const $ = id => document.getElementById(id);
+const send = message => window.ipc.postMessage(message);
+const el = (tag, cls) => { const n = document.createElement(tag); if (cls) n.className = cls; return n; };
+const list = $('list'), input = $('query'), veil = $('veil');
+
+const KINDS = ['tab', 'action', 'bookmark', 'history', 'search', 'url', 'closed'];
+const HEADS = { tab: 'Open tabs', action: 'Actions', bookmark: 'Bookmarks', history: 'History', closed: 'Recently closed' };
+const HINTS = { tab: 'Switch to tab', closed: 'Reopen' };
+
+let mode = 'suggest';
+let items = [], rows = [], selected = 0;
+let itemsQuery = '';          // the query `items` answers
+let waiting = null;           // Enter was pressed before the answer to the current query arrived
+let mouse = null;             // last pointer position, to ignore rows sliding under a still pointer
+
+/* ---------- rendering: rows are pooled and updated in place ---------- */
+function makeRow() {
+  const row = el('div', 'row'), ico = el('span', 'ico'), main = el('div', 'main');
+  const title = el('span', 'title'), sub = el('span', 'sub'), end = el('span', 'end');
+  row.setAttribute('role', 'option');
+  title.dir = 'auto';
+  main.append(title, sub);
+  row.append(ico, main, end);
+  return { row, ico, title, sub, end, icon: null };
+}
+const pool = [];
+
+function kindIcon(kind) {
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), u = document.createElementNS(ns, 'use');
+  u.setAttribute('href', '#i-' + (KINDS.includes(kind) ? kind : 'url'));
+  s.append(u);
+  return s;
+}
+function paintIcon(r, item) {
+  const src = /^(https?:\/\/|data:image\/|patina:\/\/)/i.test(item.favicon || '') ? item.favicon : '';
+  const key = item.kind + '|' + src;
+  if (r.icon === key) return;
+  r.icon = key;
+  if (!src) { r.ico.replaceChildren(kindIcon(item.kind)); return; }
+  const img = el('img');
+  img.alt = '';
+  img.draggable = false;
+  img.decoding = 'async';
+  img.referrerPolicy = 'no-referrer';
+  img.onerror = () => { if (r.icon === key) r.ico.replaceChildren(kindIcon(item.kind)); };
+  img.src = src;
+  r.ico.replaceChildren(img);
+}
+
+/** Character ranges of `text` that match the query: whole words first, else letters in order. */
+function matches(text, words, fuzzy) {
+  const low = text.toLowerCase(), hits = new Uint8Array(text.length);
+  if (low.length !== text.length) return hits;            // case folding changed the length; skip
+  let any = false;
+  for (const w of words) for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + w.length)) { hits.fill(1, i, i + w.length); any = true; }
+  if (!any && fuzzy) {
+    const letters = words.join('');
+    const found = [];
+    let i = 0;
+    for (const c of letters) { i = low.indexOf(c, i); if (i < 0) return hits; found.push(i++); }
+    for (const k of found) hits[k] = 1;
+  }
+  return hits;
+}
+function highlight(node, text, words, fuzzy) {
+  const key = text + '\u0000' + words.join(' ');
+  if (node._key === key) return;
+  node._key = key;
+  if (!words.length) { node.textContent = text; return; }
+  const hits = matches(text, words, fuzzy), out = [];
+  for (let i = 0; i < text.length;) {
+    let j = i;
+    while (j < text.length && hits[j] === hits[i]) j++;
+    const part = text.slice(i, j);
+    if (hits[i]) { const b = el('b'); b.textContent = part; out.push(b); } else out.push(part);
+    i = j;
+  }
+  node.replaceChildren(...out);
+}
+
+function render(query) {
+  const words = [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, 8);
+  const sections = mode === 'palette' && !query.trim();
+  const nodes = [];
+  let kind = null;
+  rows = items.map((item, i) => {
+    const r = pool[i] || (pool[i] = makeRow());
+    r.row.id = 'o' + i;
+    r.row.dataset.i = i;
+    paintIcon(r, item);
+    const title = String(item.title || item.sub || item.target || ''), sub = item.title ? String(item.sub || '') : '';
+    highlight(r.title, title, words, mode === 'palette');
+    // An action's detail is its shortcut, which belongs at the end of the row.
+    highlight(r.sub, item.kind === 'action' ? '' : sub, words, false);
+    r.end.textContent = item.kind === 'action' ? sub : HINTS[item.kind] || '';
+    if (sections && item.kind !== kind && HEADS[item.kind]) {
+      const h = el('div', 'head');
+      h.setAttribute('role', 'presentation');
+      h.textContent = HEADS[item.kind];
+      nodes.push(h);
+    }
+    kind = item.kind;
+    nodes.push(r.row);
+    return r.row;
+  });
+  if (!items.length && mode !== 'suggest') {
+    const n = el('div', 'none');
+    n.textContent = query.trim() ? 'No matches' : 'Type to search';
+    nodes.push(n);
+  }
+  list.replaceChildren(...nodes);
+}
+
+function select(i, reveal) {
+  if (rows[selected]) { rows[selected].classList.remove('on'); rows[selected].setAttribute('aria-selected', 'false'); }
+  selected = i;
+  const row = rows[i];
+  if (!row) { input.removeAttribute('aria-activedescendant'); return; }
+  row.classList.add('on');
+  row.setAttribute('aria-selected', 'true');
+  input.setAttribute('aria-activedescendant', row.id);
+  if (reveal && mode !== 'suggest') {
+    if (i === 0) list.scrollTop = 0; else row.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+let height = -1;
+function postHeight() {
+  if (mode !== 'suggest') return;
+  const h = items.length ? Math.ceil($('panel').offsetHeight + 18) : 0;    // 18 = margins around the panel
+  if (h !== height) send('ov|height|' + (height = h));
+}
+
+function update(data) {
+  if (Array.isArray(data.items)) {
+    items = data.items;
+    itemsQuery = typeof data.query === 'string' ? data.query : mode === 'suggest' ? '' : input.value;
+    render(itemsQuery);
+    select(Math.min(Math.max(0, data.selected | 0), Math.max(0, items.length - 1)), true);
+    postHeight();
+    if (waiting !== null && itemsQuery === input.value) { const alt = waiting; waiting = null; pick(selected, alt); }
+  } else if (typeof data.selected === 'number') select(data.selected, true);
+}
+
+/* ---------- acting on a row ---------- */
+function pick(i, alt) {
+  if (items[i]) send('ov|pick|' + i + '|' + (alt ? 1 : 0));
+}
+list.addEventListener('mousedown', e => {
+  e.preventDefault();                                      // never take focus from the field
+  const row = e.target.closest('.row');
+  if (row && (e.button === 0 || e.button === 1)) pick(Number(row.dataset.i), e.button === 1 || e.metaKey || e.ctrlKey || e.altKey);
+});
+list.addEventListener('mousemove', e => {
+  const moved = mouse && (mouse.x !== e.screenX || mouse.y !== e.screenY);
+  mouse = { x: e.screenX, y: e.screenY };
+  if (!moved || mode === 'suggest') return;                // there the toolbar owns the selection
+  const row = e.target.closest('.row');
+  if (row && Number(row.dataset.i) !== selected) select(Number(row.dataset.i), false);
+});
+veil.addEventListener('mousedown', e => {
+  if (e.target === veil && mode !== 'suggest') { e.preventDefault(); send('ov|close'); }
+});
+addEventListener('contextmenu', e => { if (e.target !== input) e.preventDefault(); });
+addEventListener('dragover', e => { if (e.target !== input) e.preventDefault(); });
+addEventListener('drop', e => { if (e.target !== input || e.dataTransfer.files.length) e.preventDefault(); });
+
+/* ---------- palette keyboard ---------- */
+const ask = () => { waiting = null; send('ov|query|' + encodeURIComponent(input.value)); };
+input.addEventListener('input', e => { if (!e.isComposing) ask(); });
+input.addEventListener('compositionend', ask);
+document.addEventListener('keydown', e => {
+  if (mode === 'suggest' || e.isComposing || e.keyCode === 229) return;
+  const n = items.length, to = i => { e.preventDefault(); if (n) select(i, true); };
+  const ctrl = e.ctrlKey && !e.metaKey;
+  if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey) || (ctrl && e.key === 'n')) to((selected + 1) % n);
+  else if (e.key === 'ArrowUp' || e.key === 'Tab' || (ctrl && e.key === 'p')) to((selected - 1 + n) % n);
+  else if (e.key === 'PageDown') to(Math.min(n - 1, selected + 8));
+  else if (e.key === 'PageUp') to(Math.max(0, selected - 8));
+  else if (e.key === 'Escape') { e.preventDefault(); send('ov|close'); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    const alt = e.altKey || e.metaKey || e.ctrlKey;
+    if (itemsQuery === input.value) pick(selected, alt);
+    else waiting = alt;                                    // act on the answer, not on a stale list
+  }
+});
+
+/* ---------- API for native ---------- */
+const COLOR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([\d\s.,%/]+\))$/i;
+window.overlay = {
+  show(options) {
+    options = options || {};
+    mode = ['palette', 'search'].includes(options.mode) ? options.mode : 'suggest';
+    document.body.dataset.mode = mode;
+    for (const k of ['bg', 'fg', 'mut', 'line', 'acc']) {
+      const v = options.theme && options.theme[k];
+      if (typeof v === 'string' && COLOR.test(v.trim())) document.body.style.setProperty('--' + k, v.trim());
+    }
+    veil.hidden = false;
+    height = -1;
+    waiting = mouse = null;
+    if (mode !== 'suggest') {
+      input.value = options.query || '';
+      input.placeholder = options.placeholder || (mode === 'palette' ? 'Search tabs, actions, bookmarks and history' : 'Search or enter an address');
+      input.setAttribute('aria-label', input.placeholder);
+    }
+    update({ items: options.items || [], selected: options.selected, query: options.query || '' });
+    if (mode !== 'suggest') { input.focus(); input.select(); }
+  },
+  /** { items, selected, query }; send only `selected` to move the highlight. */
+  items(data) { update(data || {}); },
+  hide() {
+    veil.hidden = true;
+    items = [];
+    rows = [];
+    waiting = null;
+    height = -1;
+    list.replaceChildren();
+    input.value = '';
+    input.blur();
+  },
+};
+})();
+</script>
+</body>
+</html>

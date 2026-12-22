@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-mode="__MODE__">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root {
+  --bg: __BG__; --fg: __FG__; --mut: __MUT__; --line: __LINE__; --acc: __ACC__; --on-acc: __ONACC__;
+  color-scheme: __MODE__;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  display: grid;
+  min-height: 100vh;
+  margin: 0;
+  padding: 32px 28px 12vh;
+  align-content: center;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14.5px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main { width: min(480px, calc(100vw - 56px)); }
+svg {
+  width: 44px; height: 44px; margin-bottom: 18px;
+  fill: none; stroke: var(--acc); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+h1 { margin: 0 0 8px; font-size: 23px; font-weight: 650; letter-spacing: -.012em; line-height: 1.25; }
+p { margin: 0 0 12px; color: color-mix(in srgb, var(--fg) 82%, var(--bg)); overflow-wrap: anywhere; }
+ul { margin: 0 0 12px; padding-left: 19px; color: color-mix(in srgb, var(--fg) 82%, var(--bg)); }
+li { margin: 3px 0; }
+.actions { display: flex; align-items: center; gap: 12px; margin: 22px 0 26px; }
+button {
+  height: 36px; padding: 0 18px; border: 0; border-radius: 10px;
+  background: var(--acc); color: var(--on-acc); font: inherit; font-weight: 600; cursor: pointer;
+}
+button:hover { background: color-mix(in srgb, var(--acc) 88%, var(--fg)); }
+button:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+#waiting { color: var(--mut); font-size: 13px; }
+details { padding-top: 12px; border-top: 1px solid var(--line); color: var(--mut); font-size: 12.5px; }
+summary { display: flex; align-items: center; gap: 5px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary svg { width: 13px; height: 13px; margin: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+details[open] summary svg { transform: rotate(90deg); }
+details p { margin: 8px 0 0; color: inherit; font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; user-select: text; -webkit-user-select: text; }
+</style>
+</head>
+<body>
+<main data-kind="__KIND__">
+  <svg viewBox="0 0 24 24" aria-hidden="true">__ICON__</svg>
+  <h1 id="heading">__HEADING__</h1>
+  <div id="advice">__ADVICE__</div>
+  <div class="actions" __RETRY_HIDDEN__>
+    <button id="retry" autofocus>__RETRY__</button>
+    <span id="waiting" role="status" hidden>Reconnects by itself when you’re back online.</span>
+  </div>
+  <details __DETAIL_HIDDEN__><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>Technical details</summary><p>__DETAIL__</p></details>
+</main>
+<script>
+(() => {
+  const kind = document.querySelector('main').dataset.kind;
+  const canRetry = !document.querySelector('.actions').hidden;
+  let sent = false;
+  const retry = () => {
+    if (sent) return;
+    sent = true;
+    // Allow another press if nothing happened, for example while the network is still waking up.
+    setTimeout(() => { sent = false; }, 1500);
+    try { window.ipc.postMessage('error-retry'); } catch (_) {}
+  };
+  document.getElementById('retry').addEventListener('click', retry);
+
+  // A lookup or connection that fails with no network at all is really "offline".
+  const networkKind = ['offline', 'dns', 'refused', 'timeout', 'lost'].includes(kind);
+  if (canRetry && (kind === 'offline' || (networkKind && !navigator.onLine))) {
+    if (kind !== 'offline') {
+      document.getElementById('heading').textContent = 'You’re offline';
+      const text = document.createElement('p');
+      text.textContent = 'This device isn’t connected to the internet. Check Wi-Fi or the network cable.';
+      document.getElementById('advice').replaceChildren(text);
+    }
+    document.getElementById('waiting').hidden = false;
+    addEventListener('online', retry);
+  }
+})();
+</script>
+</body>
+</html>

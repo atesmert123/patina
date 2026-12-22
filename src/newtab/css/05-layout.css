@@ -1,0 +1,65 @@
+.sgroup {
+  position: relative;
+  z-index: 2; /* the engine list opens over the links below */
+  width: 100%;
+}
+.move {
+  transform: translate(calc(var(--mx, 0) * 1vw), calc(var(--my, 0) * 1vh));
+}
+.editing .move {
+  cursor: grab;
+  outline: 1.5px dashed color-mix(in srgb, var(--fg) 55%, transparent);
+  outline-offset: 8px;
+  border-radius: 12px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.editing .move * {
+  pointer-events: none;
+}
+.editing .move.drag {
+  cursor: grabbing;
+}
+.editing .customize {
+  opacity: 0;
+  pointer-events: none;
+}
+.editbar {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  border-radius: calc(var(--r) + 3px);
+  border: 1px solid var(--pop-line);
+  background: var(--bg);
+  color: var(--pop-fg);
+  font: 13px var(--sans);
+  box-shadow: 0 14px 40px #0008;
+  animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  white-space: nowrap;
+}
+.editbar[hidden] {
+  display: none;
+}
+.editbar button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--pop-line);
+  border-radius: calc(var(--r) * 0.82);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.editbar button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}

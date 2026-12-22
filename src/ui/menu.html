@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en" data-mode="__MODE__">
+<head>
+<meta charset="utf-8">
+<title>Menu</title>
+<style>
+:root {
+  --bg: __BG__; --fg: __FG__; --mut: __MUT__; --line: __LINE__; --acc: __ACC__; --on-acc: __ONACC__;
+  --row: 26px;
+  --tint: color-mix(in srgb, var(--acc) 22%, transparent);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; }
+body {
+  color: var(--fg);
+  font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+#scrim { position: fixed; inset: 0; }
+.card {
+  position: fixed;
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 95%, var(--fg));
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .36), 0 2px 7px rgba(0, 0, 0, .18);
+  scrollbar-width: none;
+  outline: 0;
+}
+.card::-webkit-scrollbar { display: none; }
+#menu { top: 6px; right: 10px; width: 278px; max-height: calc(100vh - 12px); }
+body.left #menu { right: auto; left: 10px; }
+body.bottom #menu { top: auto; bottom: 6px; }
+#sub { width: 292px; max-height: calc(100vh - 12px); }
+
+.item { display: flex; align-items: center; gap: 10px; height: var(--row); padding: 0 8px; border-radius: 7px; white-space: nowrap; }
+.item.cur, .item.open { background: var(--tint); }
+.item.off { opacity: .45; }
+.item .label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.item .key { color: var(--mut); font-size: 12px; }
+.item .mark { display: grid; width: 15px; flex: none; }
+.item .dot { width: 9px; height: 9px; margin: 0 3px; flex: none; border-radius: 50%; }
+.item .state { max-width: 110px; overflow: hidden; text-overflow: ellipsis; color: var(--mut); font-size: 12px; }
+svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+svg.chev { width: 12px; height: 12px; opacity: .5; }
+hr { margin: 4px 8px; border: 0; border-top: 1px solid var(--line); }
+.head { padding: 5px 8px 4px; overflow: hidden; color: var(--mut); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+.zoom { height: 32px; gap: 4px; padding-right: 4px; }
+.zoom .label { margin-left: 6px; }
+.zoom button {
+  display: grid; place-items: center;
+  height: 24px; min-width: 28px; padding: 0 6px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: transparent; color: inherit; font: inherit; line-height: 1;
+}
+.zoom button.value { min-width: 48px; border-color: transparent; font-variant-numeric: tabular-nums; }
+.zoom button:hover { background: var(--tint); }
+
+.perm { height: 30px; padding-right: 4px; }
+.perm .choices { display: flex; gap: 1px; padding: 2px; border-radius: 7px; background: color-mix(in srgb, var(--fg) 9%, transparent); }
+.perm button { height: 20px; padding: 0 7px; border: 0; border-radius: 5px; background: transparent; color: var(--mut); font: inherit; font-size: 11.5px; }
+.perm button:hover { color: var(--fg); }
+.perm button.on { background: var(--acc); color: var(--on-acc); font-weight: 600; }
+@media (max-height: 540px) { :root { --row: 24px; } hr { margin: 3px 8px; } .zoom { height: 28px; } }
+</style>
+</head>
+<body>
+<div id="scrim"></div>
+<div id="menu" class="card" role="menu" tabindex="-1" aria-label="Patina menu"></div>
+<div id="sub" class="card" role="menu" hidden></div>
+<script>__LUCIDE__</script>
+<script>
+(() => {
+  const MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
+  const post = message => { try { window.ipc.postMessage(message); } catch (_) {} };
+  /** Native answers zoom and permission changes with menu.show(); that must not reset an open menu. */
+  let refreshUntil = 0;
+  const expectRefresh = () => { refreshUntil = performance.now() + 800; };
+  const act = action => {
+    if (/^zoom_(in|out|reset)$/.test(action)) expectRefresh(); else refreshUntil = 0;
+    post('menu|' + action);
+  };
+  const readable = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b > .18 ? '#14170f' : '#ffffff';
+  };
+  const host = url => { try { return new URL(url).host.replace(/^www\./, '') || url; } catch (_) { return url || ''; } };
+
+  let state = {
+    zoom: 100, url: '', history: [], bookmarks: [], bookmarked: false, adblock: true, keys: {},
+    spaces: [], space: 0, profiles: { list: [], current: '' }, me: {}, host: '', perms: {}, siteAdblock: null, canReopen: false,
+    bottom: __BOTTOM__, left: __LEFT__,
+  };
+
+  const PATHS = {
+    plus: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+    private: '<path d="M14 18a2 2 0 0 0-4 0"/><path d="m19 11-2.11-6.657a2 2 0 0 0-2.752-1.148l-1.276.61A2 2 0 0 1 12 4H8.5a2 2 0 0 0-1.925 1.456L5 11"/><path d="M2 11h20"/><circle cx="17" cy="18" r="3"/><circle cx="7" cy="18" r="3"/>',
+    reopen: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>',
+    spaces: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    profiles: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
+    profile: '<path d="M17.925 20.056a6 6 0 0 0-11.851.001"/><circle cx="12" cy="11" r="4"/><circle cx="12" cy="12" r="10"/>',
+    guest: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+    site: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+    star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>',
+    puzzle: '<path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/>',
+    trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    zoom: '<circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>',
+    print: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+    find: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+    share: '<path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>',
+    link: '<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/>',
+    camera: '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
+    page: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    tools: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
+    translate: '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
+    reader: '<path d="M12 5v16"/><path d="M16 13h2"/><path d="M16 9h2"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/><path d="M6 13h2"/><path d="M6 9h2"/>',
+    split: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/>',
+    moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+    code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
+    keys: '<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
+    full: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    brush: '<path d="m14.622 17.897-10.68-2.913"/><path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z"/><path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15"/>',
+    gear: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    chev: '<path d="m9 18 6-6-6-6"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    minus: '<path d="M5 12h14"/>',
+    add: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  };
+  function svg(name, className) {
+    const holder = document.createElement('span');
+    holder.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + PATHS[name] + '</svg>';
+    if (className) holder.firstChild.setAttribute('class', className);
+    return holder.firstChild;
+  }
+  function node(tag, className, text) {
+    const made = document.createElement(tag);
+    if (className) made.className = className;
+    if (text !== undefined) made.textContent = text;
+    return made;
+  }
+  function shortcut(combo) {
+    if (!combo) return '';
+    const parts = combo.split('+'), key = parts.pop() || '+';
+    const face = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Tab: MAC ? '⇥' : 'Tab' }[key] || (key.length === 1 ? key.toUpperCase() : key);
+    if (!MAC) return parts.map(part => part === 'Mod' ? 'Ctrl' : part).concat(face).join('+');
+    return ['Ctrl', 'Alt', 'Shift', 'Mod'].map((name, i) => parts.includes(name) ? '⌃⌥⇧⌘'[i] : '').join('') + face;
+  }
+
+  /* ---- Contents. Each entry: {label, icon, run | sub | kind, key, off, checked} ---- */
+  const go = (label, icon, action, key) => ({ label, icon, key, run: () => act(action) });
+  const flyout = (label, icon, sub, extra) => ({ label, icon, sub, ...extra });
+  const saved = ([title, url], icon) => ({ label: title || host(url), icon, run: () => act('open:' + encodeURIComponent(url)) });
+  const isSite = () => /^https?:/i.test(state.url) && !!siteHost();
+  const siteHost = () => state.host || (/^https?:/i.test(state.url) ? host(state.url) : '');
+  const blocking = () => state.siteAdblock === null || state.siteAdblock === undefined ? state.adblock : state.siteAdblock;
+
+  const mainItems = () => [
+    go('New tab', 'plus', 'new_tab', 'new_tab'),
+    go('New private tab', 'private', 'new_private', 'private'),
+    { ...go('Reopen closed tab', 'reopen', 'reopen', 'reopen'), off: !state.canReopen },
+    flyout('Spaces', 'spaces', 'spaces', { state: (state.spaces.find(space => space.id === state.space) || {}).name }),
+    flyout('Profile', 'profile', 'profiles', { state: state.me.name }),
+    '-',
+    flyout(isSite() ? siteHost() : 'This site', 'site', 'site', { off: !isSite() }),
+    { kind: 'zoom', label: 'Zoom', full: true },
+    '-',
+    flyout('History', 'history', 'history'),
+    flyout('Bookmarks', 'star', 'bookmarks'),
+    go('Downloads', 'download', 'page:downloads', 'downloads'),
+    go('Extensions', 'puzzle', 'page:extensions'),
+    go('Delete browsing data…', 'trash', 'page:clear-data'),
+    '-',
+    go('Find in page', 'find', 'find', 'find'),
+    go('Print…', 'print', 'print', 'print'),
+    flyout('Save and share', 'share', 'share'),
+    flyout('More tools', 'tools', 'tools'),
+    '-',
+    go('Customize Patina', 'brush', 'page:settings/toolbar'),
+    go('Settings', 'gear', 'page:settings', 'settings'),
+    go('About Patina', 'info', 'page:about'),
+  ];
+  const subItems = {
+    spaces: () => [
+      ...state.spaces.map(space => ({
+        label: space.name, dot: space.color, checked: space.id === state.space,
+        state: space.isolated ? 'Separate cookies' : '', run: () => act('space:' + space.id),
+      })),
+      '-',
+      go('New space…', 'plus', 'new_space'),
+      go('Manage spaces', 'gear', 'page:settings/spaces'),
+    ],
+    profiles: () => [
+      ...state.profiles.list.map(profile => ({
+        label: profile.name, avatar: profile, checked: profile.id === state.profiles.current,
+        run: () => act(profile.id === state.profiles.current ? 'close' : 'profile:open:' + profile.id),
+      })),
+      '-',
+      ...(state.profiles.current === 'guest' ? [] : [go('Edit this profile…', 'brush', 'profile:edit:' + state.profiles.current)]),
+      go('Add profile…', 'plus', 'profile:new'),
+      go('Open guest window', 'guest', 'profile:guest'),
+      go('Manage profiles…', 'profiles', 'profile:show'),
+    ],
+    site: () => [
+      { kind: 'head', label: siteHost() },
+      { kind: 'perm', label: 'Camera', perm: 'camera' },
+      { kind: 'perm', label: 'Microphone', perm: 'microphone' },
+      { kind: 'perm', label: 'Location', perm: 'location' },
+      { kind: 'perm', label: 'Notifications', perm: 'notifications' },
+      '-',
+      { label: 'Block ads on this site', icon: 'shield', state: blocking() ? 'On' : 'Off', run: () => act('adblock_site') },
+      { kind: 'zoom', label: 'Zoom for this site' },
+      '-',
+      go('All site settings', 'gear', 'page:settings/sites'),
+    ],
+    history: () => [
+      ...(state.history.length ? state.history.slice(0, 10).map(entry => saved(entry, 'history')) : [{ label: 'No recent history', off: true }]),
+      '-',
+      go('Show full history', 'history', 'page:history', 'history'),
+    ],
+    bookmarks: () => [
+      go(state.bookmarked ? 'Remove bookmark' : 'Bookmark this page', 'star', 'bookmark', 'bookmark'),
+      '-',
+      ...(state.bookmarks.length ? state.bookmarks.slice(0, 12).map(entry => saved(entry, 'star')) : [{ label: 'No bookmarks yet', off: true }]),
+      '-',
+      go('Show all bookmarks', 'star', 'page:bookmarks', 'bookmarks'),
+    ],
+    share: () => [
+      go('Copy link', 'link', 'copy_url', 'copy_url'),
+      '-',
+      go('Screenshot of visible area', 'camera', 'screenshot', 'screenshot'),
+      go('Screenshot of full page', 'camera', 'screenshot_full', 'screenshot_full'),
+      go('Save as PDF…', 'page', 'save_pdf', 'save_pdf'),
+    ],
+    tools: () => [
+      go('Translate with Google', 'translate', 'translate', 'translate'),
+      go('Reader view', 'reader', 'reader', 'reader'),
+      go('Split view', 'split', 'split', 'split'),
+      go('Sleep other tabs', 'moon', 'sleep_others'),
+      go('Full screen', 'full', 'fullscreen', 'fullscreen'),
+      '-',
+      go('Developer tools', 'code', 'devtools', 'inspect'),
+      go('Keyboard shortcuts', 'keys', 'page:shortcuts'),
+    ],
+  };
+
+  /* ---- Drawing ---- */
+  const menu = document.getElementById('menu'), sub = document.getElementById('sub');
+  /** Two panels; `cur` is the highlighted entry in each. */
+  const main = { box: menu, items: [], nodes: [], cur: -1 };
+  const fly = { box: sub, items: [], nodes: [], cur: -1, name: '', opener: null };
+  let focus = main, hoverTimer = 0;
+
+  const permOf = kind => String((state.perms || {})[kind] || (kind === 'notifications' ? 'block' : 'ask')).toLowerCase();
+  function setPerm(kind, value) {
+    expectRefresh();
+    state.perms = { ...state.perms, [kind]: value };
+    post('site-perm|' + kind + '|' + value);
+    draw(fly);
+  }
+
+  /** `face` is text or an icon. */
+  function zoomButton(face, action, label, className) {
+    const button = node('button', className);
+    button.append(face);
+    button.title = label;
+    button.tabIndex = -1;
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', event => { event.stopPropagation(); act(action); });
+    return button;
+  }
+
+  function rowFor(item) {
+    if (item === '-') return node('hr');
+    if (item.kind === 'head') return node('div', 'head', item.label);
+    const row = node('div', 'item' + (item.off ? ' off' : ''));
+    row.setAttribute('role', item.checked === undefined ? 'menuitem' : 'menuitemradio');
+    if (item.off) row.setAttribute('aria-disabled', 'true');
+    if (item.checked !== undefined) {
+      row.setAttribute('aria-checked', String(item.checked));
+      const mark = node('span', 'mark');
+      if (item.checked) mark.append(svg('check'));
+      row.append(mark);
+    }
+    if (item.avatar) row.append(avatar(item.avatar, 18));
+    if (item.dot) {
+      const dot = node('span', 'dot');
+      if (/^#[0-9a-f]{6}$/i.test(item.dot)) dot.style.background = item.dot;
+      row.append(dot);
+    }
+    if (item.kind === 'zoom') {
+      row.classList.add('zoom');
+      row.append(svg('zoom'), node('span', 'label', item.label),
+        zoomButton(svg('minus'), 'zoom_out', 'Zoom out'),
+        zoomButton(state.zoom + '%', 'zoom_reset', 'Reset zoom', 'value'),
+        zoomButton(svg('add'), 'zoom_in', 'Zoom in'));
+      if (item.full) {
+        const full = zoomButton(svg('full'), 'zoom_full', 'Full screen');
+        full.style.marginLeft = '4px';
+        row.append(full);
+      }
+      return row;
+    }
+    if (item.kind === 'perm') {
+      row.classList.add('perm');
+      const choices = node('span', 'choices');
+      for (const value of ['ask', 'allow', 'block']) {
+        const button = node('button', permOf(item.perm) === value ? 'on' : '', value[0].toUpperCase() + value.slice(1));
+        button.tabIndex = -1;
+        button.addEventListener('click', event => { event.stopPropagation(); setPerm(item.perm, value); });
+        choices.append(button);
+      }
+      row.setAttribute('aria-label', item.label + ': ' + permOf(item.perm));
+      row.append(node('span', 'label', item.label), choices);
+      return row;
+    }
+    if (item.icon) row.append(svg(item.icon));
+    row.append(node('span', 'label', item.label));
+    if (item.state) row.append(node('span', 'state', item.state));
+    const key = item.key ? shortcut(state.keys[item.key]) : '';
+    if (key) row.append(node('span', 'key', key));
+    if (item.sub) {
+      row.setAttribute('aria-haspopup', 'menu');
+      row.append(svg('chev', 'chev'));
+    }
+    return row;
+  }
+
+  function draw(panel) {
+    panel.items = panel === main ? mainItems() : subItems[panel.name]();
+    panel.nodes = panel.items.map(rowFor);
+    panel.box.replaceChildren(...panel.nodes);
+    mark(panel, panel.cur);
+    if (fly.name && panel === main) {
+      fly.opener = main.items.findIndex(item => item.sub === fly.name);
+      if (main.nodes[fly.opener]) main.nodes[fly.opener].classList.add('open');
+    }
+  }
+  const usable = item => item && item !== '-' && item.kind !== 'head' && !item.off;
+  function mark(panel, index) {
+    if (panel.nodes[panel.cur]) panel.nodes[panel.cur].classList.remove('cur');
+    panel.cur = usable(panel.items[index]) ? index : -1;
+    const row = panel.nodes[panel.cur];
+    if (row) { row.classList.add('cur'); row.scrollIntoView({ block: 'nearest' }); }
+  }
+
+  function openSub(index, takeFocus) {
+    clearTimeout(hoverTimer);
+    const item = main.items[index];
+    if (fly.name !== item.sub) {
+      closeSub();
+      Object.assign(fly, { name: item.sub, cur: -1, opener: index });
+      draw(fly);
+      sub.hidden = false;
+      sub.setAttribute('aria-label', item.label);
+      main.nodes[index].classList.add('open');
+      const box = menu.getBoundingClientRect(), row = main.nodes[index].getBoundingClientRect();
+      const width = sub.offsetWidth, height = sub.offsetHeight;
+      let left = box.left - width - 4;
+      if (left < 6) left = box.right + 4 + width < innerWidth ? box.right + 4 : 6;
+      sub.style.left = left + 'px';
+      sub.style.top = Math.max(6, Math.min(row.top - 6, innerHeight - height - 6)) + 'px';
+      sub.scrollTop = 0;
+    }
+    if (takeFocus) { focus = fly; step(1, -1); }
+  }
+  function closeSub() {
+    clearTimeout(hoverTimer);
+    sub.hidden = true;
+    sub.replaceChildren();
+    if (main.nodes[fly.opener]) main.nodes[fly.opener].classList.remove('open');
+    Object.assign(fly, { name: '', opener: null, items: [], nodes: [], cur: -1 });
+    focus = main;
+  }
+
+  function choose(panel, index) {
+    const item = panel.items[index];
+    if (!usable(item)) return;
+    if (item.sub) openSub(index, true);
+    else if (item.kind === 'perm') {
+      const order = ['ask', 'allow', 'block'];
+      setPerm(item.perm, order[(order.indexOf(permOf(item.perm)) + 1) % 3]);
+    } else if (item.run) item.run();
+  }
+
+  /* ---- Mouse ---- */
+  const locate = target => {
+    const row = target.closest && target.closest('.item');
+    if (!row) return null;
+    const panel = sub.contains(row) ? fly : main;
+    return { panel, index: panel.nodes.indexOf(row) };
+  };
+  document.addEventListener('click', event => {
+    const at = locate(event.target);
+    if (at) {
+      const item = at.panel.items[at.index];
+      // Mouse users see the flyout; the first entry is not highlighted for them.
+      if (item.sub && usable(item)) openSub(at.index, false);
+      else if (item.kind !== 'perm') choose(at.panel, at.index);
+    } else if (event.target.id === 'scrim') act('close');
+  });
+  document.addEventListener('mousemove', event => {
+    const at = locate(event.target);
+    if (!at) { if (sub.contains(event.target)) clearTimeout(hoverTimer); return; }
+    if (at.panel.cur === at.index && focus === at.panel) return;
+    clearTimeout(hoverTimer);
+    focus = at.panel;
+    mark(at.panel, at.index);
+    if (at.panel === fly) { mark(main, -1); return; }
+    const item = at.panel.items[at.index];
+    if (item.sub && usable(item)) hoverTimer = setTimeout(() => openSub(at.index, false), fly.name ? 120 : 40);
+    else if (fly.name) hoverTimer = setTimeout(closeSub, 220);
+  });
+  document.addEventListener('contextmenu', event => event.preventDefault());
+
+  /* ---- Keyboard ---- */
+  function step(direction, from) {
+    const panel = focus, count = panel.items.length;
+    let index = from === undefined ? panel.cur : from;
+    if (index < 0 && direction < 0) index = count;
+    for (let tries = 0; tries < count; tries++) {
+      index = (index + direction + count) % count;
+      if (usable(panel.items[index])) { mark(panel, index); return; }
+    }
+  }
+  let typed = '', typedAt = 0;
+  function typeAhead(letter) {
+    const now = Date.now();
+    typed = now - typedAt < 700 ? typed + letter : letter;
+    typedAt = now;
+    const panel = focus, count = panel.items.length;
+    // Repeating one letter walks through the matches; more letters narrow the match.
+    const same = [...typed].every(c => c === typed[0]);
+    const text = same ? typed[0] : typed;
+    for (let i = same ? 1 : 0; i <= count; i++) {
+      const index = (Math.max(0, panel.cur) + i) % count, item = panel.items[index];
+      if (usable(item) && item.label.toLowerCase().startsWith(text)) { mark(panel, index); return; }
+    }
+  }
+  document.addEventListener('keydown', event => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const item = focus.items[focus.cur];
+    const onZoom = item && item.kind === 'zoom';
+    switch (event.key) {
+      case 'ArrowDown': step(1); break;
+      case 'ArrowUp': step(-1); break;
+      case 'Home': step(1, -1); break;
+      case 'End': step(-1, focus.items.length); break;
+      case 'Tab': step(event.shiftKey ? -1 : 1); break;
+      case 'ArrowRight':
+        if (onZoom) act('zoom_in');
+        else if (item && item.sub) openSub(focus.cur, true);
+        break;
+      case 'ArrowLeft':
+        if (onZoom) act('zoom_out');
+        else if (focus === fly) { const back = fly.opener; closeSub(); mark(main, back); }
+        break;
+      case '+': case '=': act('zoom_in'); break;
+      case '-': act('zoom_out'); break;
+      case 'Enter': case ' ': choose(focus, focus.cur); break;
+      case 'Escape':
+        if (fly.name) { const back = fly.opener; closeSub(); mark(main, back); }
+        else act('close');
+        break;
+      default:
+        if (event.key.length !== 1) return;
+        typeAhead(event.key.toLowerCase());
+    }
+    event.preventDefault();
+  });
+
+  /* ---- Called by native ---- */
+  function merge(data) {
+    state = Object.assign(state, data || {});
+    for (const key of ['history', 'bookmarks', 'spaces']) if (!Array.isArray(state[key])) state[key] = [];
+    state.keys = state.keys || {};
+    state.me = state.me || {};
+    if (!state.profiles || !Array.isArray(state.profiles.list)) state.profiles = { list: [], current: '' };
+    const theme = data && data.theme;
+    if (theme) {
+      for (const [name, value] of Object.entries({ bg: theme.bg, fg: theme.fg, mut: theme.mut, line: theme.line, acc: theme.acc, 'on-acc': theme.on_acc || (/^#[0-9a-f]{6}$/i.test(theme.acc) && readable(theme.acc)) })) {
+        if (value) document.documentElement.style.setProperty('--' + name, value);
+      }
+    }
+    document.body.classList.toggle('bottom', !!state.bottom);
+    document.body.classList.toggle('left', !!state.left);
+  }
+  window.menu = {
+    /** Open fresh: closes flyouts, forgets the old highlight, takes keyboard focus. */
+    show(data) {
+      if (performance.now() < refreshUntil) { window.menu.update(data); return; }
+      merge(data);
+      closeSub();
+      main.cur = fly.cur = -1;
+      typed = '';
+      draw(main);
+      menu.scrollTop = 0;
+      menu.focus({ preventScroll: true });
+    },
+    /** Refresh what is on screen without closing anything. */
+    update(data) {
+      merge(data);
+      draw(main);
+      if (fly.name) draw(fly);
+    },
+  };
+  window.setMenu = window.menu.update;
+  window.setMenuZoom = zoom => {
+    state.zoom = zoom;
+    document.querySelectorAll('.zoom .value').forEach(button => { button.textContent = zoom + '%'; });
+  };
+  draw(main);
+})();
+</script>
+</body>
+</html>

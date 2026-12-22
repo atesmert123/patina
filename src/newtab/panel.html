@@ -1,0 +1,62 @@
+<div id="customizer" class="shade" hidden><aside class="panel" role="dialog" aria-modal="true" aria-labelledby="custom-title">
+<div class="panel-head"><h2 id="custom-title">Customize</h2><button class="close" data-act="closeCustomizer" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<details class="section" open><summary>Wallpaper</summary><div class="body"><div class="whead"><button type="button" class="back" id="wback" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Folders</button><span id="wtitle">Folders</span></div><div class="walls" id="walls"></div><input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><p class="helper" id="wallpaper-name">Opening the Photos folder loads small previews from Unsplash (free to use).</p><p class="error" id="error"></p></div></details>
+<details class="section"><summary>Title</summary><div class="body"><label class="row"><span>Icon size</span><input class="range-select" id="t-icon" type="range" min="0" max="3.2" step="0.05"></label><label class="row"><span>Icon spacing</span><input class="range-select" id="t-gap" type="range" min="0" max="1" step="0.02"></label><label class="toggle" style="margin-top:14px"><span>Show title text</span><input id="t-text" type="checkbox"></label><label class="row"><span>Cat style</span><select class="select" id="cat-style"><option value="line">Line</option><option value="filled">Filled</option><option value="glass">Glass</option></select></label><p class="helper">Turn off the title text to show only the icon. Cat style also changes the wallpaper cat.</p></div></details>
+<details class="section"><summary>Glow and grain</summary><div class="body"><div class="pals" id="pals"></div><div class="row" id="gcustom" hidden><span>Custom colors</span><div class="cr"><input type="color" class="swatch" id="gc0"><input type="color" class="swatch" id="gc1"><input type="color" class="swatch" id="gc2"></div></div>
+<label class="row"><span>Area</span><select class="select" id="g-area"><option value="outer">Outer edges</option><option value="full">Full screen</option></select></label>
+<label class="row"><span>Intensity</span><input class="range-select" id="g-int" type="range" min="0.1" max="1" step="0.05"></label>
+<label class="row"><span>Blur</span><input class="range-select" id="g-blur" type="range" min="30" max="180" step="5"></label>
+<label class="row"><span>Speed</span><input class="range-select" id="g-speed" type="range" min="0" max="100" step="5"></label>
+<label class="toggle" style="margin:14px 0"><span>Color shift</span><input id="g-shift" type="checkbox"></label>
+<label class="row"><span>Grain</span><input class="range-select" id="g-grain" type="range" min="0" max="0.6" step="0.02"></label>
+<p class="helper">Speed 0 pauses the glow. Color shift slowly cycles through the whole color wheel. Grain works with or without the glow.</p></div></details>
+<details class="section"><summary>Layout</summary><div class="body"><button class="wide" data-act="editStart">Move elements</button><button class="wide" style="margin-top:8px" data-act="resetLayout">Reset layout</button><p class="helper">Drag the title, search bar and bookmarks anywhere on the page. Arrow keys nudge the one you have selected.</p></div></details>
+<details class="section"><summary>Element colors</summary><div class="body" id="colors"></div></details>
+<details class="section" id="sec-search"><summary>Search bar</summary><div class="body">
+<label class="row"><span>Style</span><select class="select" id="sb-style"><option value="glass">Glass</option><option value="solid">Solid</option><option value="outline">Outline</option><option value="minimal">Underline</option></select></label>
+<label class="row"><span>Shape</span><select class="select" id="sb-shape"><option value="round">Rounded</option><option value="pill">Pill</option><option value="square">Square</option></select></label>
+<label class="row"><span>Size</span><select class="select" id="sb-size"><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="large">Large</option></select></label>
+<label class="row"><span>Width</span><input class="range-select" id="sb-width" type="range" min="480" max="820" step="20"></label>
+<label class="row"><span>Fill opacity</span><input class="range-select" id="sb-opacity" type="range" min="0.1" max="1" step="0.05"></label>
+<label class="toggle" style="margin-top:16px"><span>Autocorrect</span><input id="autocorrect" type="checkbox"></label>
+<p class="helper">Fixes typos when you search and shows what it changed. It uses a word list inside this page, nothing is sent anywhere.</p>
+<h4 class="sub">Custom search engine</h4>
+<input class="field" id="ce-name" placeholder="Name" maxlength="20" style="margin-bottom:8px"><input class="field" id="ce-url" placeholder="https://example.com/search?q=%s"><button class="wide" style="margin-top:8px" data-act="addEngine">Add engine</button><p class="error" id="ce-error"></p><div class="engs" id="engs"></div>
+<p class="helper">Use %s where the search words go. Custom engines apply to searches from this page.</p></div></details>
+<details class="section"><summary>Color theme</summary><div class="body"><div class="themes" id="themes"></div><button class="wide" style="margin-top:14px" data-act="editThemes">Make your own theme</button><p class="helper">Themes color the whole browser. Your own can bring a wallpaper.</p></div></details>
+<details class="section"><summary>Home</summary><div class="body"><label class="toggle"><span>Show Patina</span><input id="show-brand" type="checkbox" data-save></label><label class="toggle"><span>Show motto</span><input id="show-motto" type="checkbox" data-save></label><label class="toggle"><span>Show search bar</span><input id="show-search" type="checkbox" data-save></label><label class="toggle"><span>Show frequently visited</span><input id="show-top" type="checkbox"></label><label class="toggle"><span>Show clock and greeting</span><input id="show-clock" type="checkbox"></label><label class="toggle"><span>Show keyboard shortcuts</span><input id="show-shortcuts" type="checkbox" data-save></label></div></details>
+<details class="section icon-section"><summary>App icon</summary><div class="body"><div class="icon-choices"></div></div></details>
+<details class="section toolbar-details"><summary>Toolbar</summary><div class="body toolbar-body">
+<label class="row"><span>Toolbar size</span><select class="select" id="toolbar-scale" data-save><option value="0.8">Compact</option><option value="1">Comfortable</option><option value="1.2">Large</option></select></label>
+<div class="row"><span>Tabs and address bar</span><div class="segmented"><button id="position-top" type="button" data-act="positionTop">Top</button><button id="position-bottom" type="button" data-act="positionBottom">Bottom</button></div></div>
+<label class="row"><span>Browser UI style</span><select class="select" id="ui-style" data-save><option value="soft">Soft</option><option value="sharp">Sharp</option><option value="pill">Pill</option><option value="minimal">Minimal</option></select></label>
+<label class="row"><span>Page crosshair</span><select class="select" id="crosshair" data-save><option value="off">Off</option><option value="dot">Dot</option><option value="cross">Cross</option><option value="ring">Ring</option></select></label>
+<label class="row"><span>Topbar accent</span><input class="select color-select" id="toolbar-accent" type="color" data-save></label>
+<label class="row"><span>Topbar transparency</span><input class="range-select" id="toolbar-opacity" type="range" min="0.72" max="1" step="0.02" data-save></label>
+<label class="row"><span>Tab spacing</span><select class="select" id="tab-density" data-save><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="spacious">Spacious</option></select></label>
+<label class="row"><span>Tab background</span><select class="select" id="tab-style" data-save><option value="solid">Solid</option><option value="glass">Glass (frosted bar)</option><option value="clear">Clear (see-through)</option></select></label>
+<label class="row"><span>Tab layout</span><select class="select" id="tab-layout" data-save><option value="horizontal">Default</option><option value="compact">Compact tabs</option><option value="vertical">Vertical sidebar</option></select></label>
+<label class="row"><span>Tab icon size</span><input class="range-select" id="tab-icon-scale" type="range" min="0.75" max="1.75" step="0.05" data-save></label>
+<label class="row"><span>Toolbar icon size</span><input class="range-select" id="toolbar-icon-scale" type="range" min="0.75" max="1.5" step="0.05" data-save></label>
+<p class="helper" style="margin:0">Split view is in the toolbar. Choose two tabs to show side by side.</p></div></details>
+<details class="section"><summary>Interface details</summary><div class="body">
+<label class="row"><span>Corner roundness</span><input class="range-select" id="c-radius" type="range" min="0" max="22" step="1" data-chrome></label>
+<label class="row"><span>Tab width (max)</span><input class="range-select" id="c-tabmax" type="range" min="120" max="340" step="10" data-chrome></label>
+<label class="row"><span>Interface text size</span><input class="range-select" id="c-font" type="range" min="11" max="16" step="0.5" data-chrome></label>
+<label class="row"><span>Tab close button</span><select class="select" id="c-close" data-chrome><option value="hover">On hover</option><option value="always">Always</option><option value="never">Hidden</option></select></label>
+<label class="row"><span>Active tab marker</span><select class="select" id="c-marker" data-chrome><option value="underline">Underline</option><option value="fill">Filled</option><option value="outline">Outline</option><option value="none">None</option></select></label>
+<label class="row"><span>Address display</span><select class="select" id="c-url" data-chrome><option value="full">Full address</option><option value="nohttp">Hide https://</option><option value="domain">Site name only</option></select></label>
+<label class="row"><span>Address bar width</span><select class="select" id="c-omni" data-chrome><option value="full">Fill the toolbar</option><option value="wide">Wide, centered</option><option value="medium">Medium, centered</option></select></label>
+<label class="row"><span>Button shape</span><select class="select" id="c-btn" data-chrome><option value="rounded">Rounded</option><option value="square">Square</option><option value="circle">Circle</option></select></label>
+<label class="toggle"><span>Tab favicons</span><input id="c-favicons" type="checkbox" data-chrome></label>
+<label class="toggle"><span>Animations</span><input id="c-anim" type="checkbox" data-chrome></label>
+<label class="toggle"><span>Toolbar shadow</span><input id="c-shadow" type="checkbox" data-chrome></label>
+<p class="helper" style="margin:6px 0 0">Show these toolbar buttons</p>
+<label class="toggle"><span>Zoom controls</span><input id="c-show-zoom" type="checkbox" data-chrome></label>
+<label class="toggle"><span>Video mini-player</span><input id="c-show-pip" type="checkbox" data-chrome></label>
+<label class="toggle"><span>Ad blocker shield</span><input id="c-show-shield" type="checkbox" data-chrome></label>
+<label class="toggle"><span>Split view</span><input id="c-show-split" type="checkbox" data-chrome></label>
+<label class="toggle"><span>Bookmark star</span><input id="c-show-star" type="checkbox" data-chrome></label>
+<button class="wide" data-act="resetChrome">Reset interface details</button></div></details>
+<button class="wide done" data-act="closeCustomizer">Done</button>
+</aside></div>

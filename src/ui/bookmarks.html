@@ -1,0 +1,321 @@
+<style>
+main.marks { max-width: 1040px; }
+.split { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 26px; align-items: start; }
+#folders { position: sticky; top: calc(var(--nav-h) + 18px); display: grid; gap: 2px; }
+#folders button {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0;
+  border-color: transparent; background: transparent; color: var(--mut); text-align: left;
+}
+#folders button:hover { background: var(--hover); color: var(--fg); }
+#folders button.on { background: var(--tint); color: var(--fg); font-weight: 550; }
+#folders .name { flex: 1; min-width: 0; }
+#folders .count { font-size: 12px; font-weight: 400; color: var(--mut); }
+#folder-head { display: flex; align-items: center; gap: 4px; min-height: 32px; margin-bottom: 6px; padding-left: 10px; }
+#folder-head b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
+.mark { display: flex; align-items: center; gap: 11px; min-height: 48px; padding: 5px 6px 5px 10px; border-radius: 10px; }
+.mark:hover, .mark:focus-within { background: var(--hover); }
+.mark.picked { background: var(--tint); }
+.mark .grow { flex: 1; min-width: 0; }
+.mark a { display: block; color: var(--fg); text-decoration: none; }
+.mark a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mark .badge { max-width: 130px; }
+.mark .icon { opacity: 0; }
+.mark:hover .icon, .mark:focus-within .icon { opacity: 1; }
+#more { margin: 10px; }
+#note { margin: -6px 0 14px; color: var(--acc-text); }
+.selbar select { height: 32px; max-width: 170px; }
+@media (max-width: 760px) {
+  .split { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  #folders { position: static; display: flex; overflow-x: auto; scrollbar-width: none; }
+  #folders button { width: auto; flex: none; max-width: 210px; }
+  .mark .badge { display: none; }
+}
+</style>
+<main class="marks">
+  <header class="bar">
+    <h1>Bookmarks</h1>
+    <input id="q" type="search" placeholder="Search bookmarks" aria-label="Search bookmarks" autocomplete="off" spellcheck="false">
+    <button id="import">Import…</button>
+    <button id="export">Export</button>
+    <input id="file" type="file" accept=".html,.htm,text/html" hidden>
+  </header>
+  <p id="note" role="status" hidden></p>
+  <div class="split">
+    <nav id="folders" aria-label="Folders"></nav>
+    <section>
+      <div id="folder-head"></div>
+      <div id="list"></div>
+      <button id="more" hidden></button>
+      <div id="empty" class="empty" hidden></div>
+    </section>
+  </div>
+</main>
+
+<div id="selbar" class="selbar" role="toolbar" aria-label="Selected bookmarks" hidden>
+  <span id="selcount"></span>
+  <select id="move" aria-label="Move to folder"></select>
+  <button id="remove">Delete</button>
+  <button id="deselect" class="quiet">Cancel</button>
+</div>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form method="dialog" novalidate>
+    <h2 id="editor-title">Edit bookmark</h2>
+    <label>Name<input id="e-title" type="text" maxlength="200" autocomplete="off"></label>
+    <label>Address<input id="e-url" type="text" autocomplete="off" spellcheck="false"></label>
+    <label>Folder<input id="e-folder" type="text" list="folder-names" maxlength="80" placeholder="None. Type a new name to create one" autocomplete="off"></label>
+    <datalist id="folder-names"></datalist>
+    <p id="e-problem" class="problem" role="alert"></p>
+    <div class="buttons"><button type="button" class="cancel">Cancel</button><button class="primary">Save</button></div>
+  </form>
+</dialog>
+<dialog id="namer" aria-labelledby="namer-title">
+  <form method="dialog">
+    <h2 id="namer-title"></h2>
+    <label>Folder name<input id="n-name" type="text" maxlength="80" autocomplete="off"></label>
+    <div class="buttons"><button type="button" class="cancel">Cancel</button><button class="primary">Save</button></div>
+  </form>
+</dialog>
+<script>
+(() => {
+  const ALL = null, PAGE = 200;
+  const query = $('q');
+  /** {title, url, folder} */
+  let marks = __DATA__;
+  /** null = everything, '' = not in a folder, otherwise a folder name. */
+  let folder = ALL;
+  let limit = PAGE;
+  const picked = new Set();
+
+  const folderNames = () => [...new Set(marks.map(mark => mark.folder).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+
+  function visible() {
+    const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+    return marks.filter(mark => {
+      if (!words.length) return folder === ALL || (mark.folder || '') === folder;
+      const text = (mark.title + ' ' + mark.url + ' ' + mark.folder).toLowerCase();
+      return words.every(word => text.includes(word));
+    });
+  }
+
+  function say(text) {
+    $('note').textContent = text;
+    $('note').hidden = !text;
+  }
+
+  function render() {
+    const names = folderNames(), searching = !!query.value.trim();
+    if (folder && !names.includes(folder)) folder = ALL;
+    const loose = marks.filter(mark => !mark.folder).length;
+
+    const choice = (value, label, count) => el('button', {
+      class: !searching && folder === value ? 'on' : '',
+      title: label,
+      'aria-current': !searching && folder === value ? 'true' : null,
+      onclick: () => { folder = value; limit = PAGE; query.value = ''; picked.clear(); render(); },
+    }, el('span', { class: 'name clip', text: label }), el('span', { class: 'count', text: count }));
+    $('folders').replaceChildren(
+      choice(ALL, 'All bookmarks', marks.length),
+      ...(names.length ? [choice('', 'Not in a folder', loose)] : []),
+      ...names.map(name => choice(name, name, marks.filter(mark => mark.folder === name).length)));
+
+    const rows = visible();
+    const head = $('folder-head');
+    head.hidden = $('folders').hidden = !marks.length;
+    head.replaceChildren(el('b', { class: 'clip', text: searching ? plural(rows.length, 'result') : folder === ALL ? 'All bookmarks' : folder || 'Not in a folder' }));
+    if (folder && !searching) {
+      const dissolve = el('button', { class: 'quiet', text: 'Remove folder', title: 'Keeps the bookmarks' });
+      confirmTwice(dissolve, 'Keep bookmarks, remove folder?', () => moveTo(marks.filter(mark => mark.folder === folder), ''));
+      head.append(el('button', { class: 'quiet', text: 'Rename', onclick: () => askFolder('Rename folder', folder, name => {
+        const members = marks.filter(mark => mark.folder === folder);
+        folder = name;
+        moveTo(members, name);
+      }) }), dissolve);
+    }
+
+    $('list').replaceChildren(...rows.slice(0, limit).map(mark => {
+      const box = el('input', { type: 'checkbox', 'aria-label': 'Select ' + (mark.title || host(mark.url)) });
+      box.checked = picked.has(mark);
+      const row = el('div', { class: 'mark' + (box.checked ? ' picked' : '') },
+        box,
+        tile(mark.url),
+        el('div', { class: 'grow' }, siteLink(mark.url, mark.title, 'clip'), el('div', { class: 'sub clip', text: host(mark.url) })),
+        mark.folder && (searching || folder === ALL) ? el('span', { class: 'badge clip', text: mark.folder }) : null,
+        el('button', { class: 'icon quiet', title: 'Edit', 'aria-label': 'Edit', onclick: () => edit(mark) }, glyph('edit')),
+        el('button', { class: 'icon quiet', title: 'Delete', 'aria-label': 'Delete', onclick: () => remove([mark]) }, glyph('close')));
+      box.addEventListener('change', () => {
+        if (box.checked) picked.add(mark); else picked.delete(mark);
+        row.classList.toggle('picked', box.checked);
+        selection();
+      });
+      return row;
+    }));
+    $('more').hidden = rows.length <= limit;
+    $('more').textContent = 'Show ' + Math.min(PAGE, rows.length - limit) + ' more';
+    $('empty').hidden = !!rows.length;
+    $('empty').replaceChildren(
+      el('b', { text: marks.length ? 'Nothing found' : 'No bookmarks yet' }),
+      marks.length ? 'No bookmark matches.' : 'Press the star in the address bar to save a page, or import bookmarks from another browser.');
+    $('export').disabled = !marks.length;
+    $('folder-names').replaceChildren(...names.map(name => el('option', { value: name })));
+    selection();
+  }
+
+  function selection() {
+    $('selbar').hidden = !picked.size;
+    $('selcount').textContent = picked.size + ' selected';
+    $('move').replaceChildren(
+      el('option', { value: '', text: 'Move to…' }),
+      ...folderNames().map(name => el('option', { value: 'f:' + name, text: name })),
+      el('option', { value: 'none', text: 'Not in a folder' }),
+      el('option', { value: 'new', text: 'New folder…' }));
+  }
+
+  const sendEdit = (oldUrl, mark) => post('bm-edit|' + JSON.stringify({ old_url: oldUrl, title: mark.title, url: mark.url, folder: mark.folder || '' }));
+
+  function moveTo(chosen, name) {
+    for (const mark of chosen) {
+      if ((mark.folder || '') === name) continue;
+      mark.folder = name;
+      sendEdit(mark.url, mark);
+    }
+    picked.clear();
+    render();
+  }
+  function remove(chosen) {
+    const urls = new Set(chosen.map(mark => mark.url));
+    urls.forEach(url => post('bm-del|' + enc(url)));
+    marks = marks.filter(mark => !urls.has(mark.url));
+    picked.clear();
+    render();
+  }
+
+  let editing = null;
+  function edit(mark) {
+    editing = mark;
+    $('e-title').value = mark.title;
+    $('e-url').value = mark.url;
+    $('e-folder').value = mark.folder || '';
+    $('e-problem').textContent = '';
+    $('editor').showModal();
+    $('e-title').select();
+  }
+  $('editor').querySelector('form').addEventListener('submit', event => {
+    let url = $('e-url').value.trim();
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+    let problem = '';
+    try { if (!isWeb(new URL(url).href)) problem = 'Use an address that starts with http:// or https://.'; }
+    catch (_) { problem = 'That address is not valid.'; }
+    if (!problem && marks.some(mark => mark !== editing && mark.url === url)) problem = 'Another bookmark already has this address.';
+    $('e-problem').textContent = problem;
+    if (problem) { event.preventDefault(); $('e-url').focus(); return; }
+    const oldUrl = editing.url;
+    Object.assign(editing, { title: $('e-title').value.trim() || host(url), url, folder: $('e-folder').value.trim() });
+    sendEdit(oldUrl, editing);
+    render();
+  });
+
+  let named = null;
+  function askFolder(title, value, done) {
+    named = done;
+    $('namer-title').textContent = title;
+    $('n-name').value = value;
+    $('namer').showModal();
+    $('n-name').select();
+  }
+  $('namer').querySelector('form').addEventListener('submit', event => {
+    const name = $('n-name').value.trim();
+    if (!name) { event.preventDefault(); return; }
+    named(name);
+  });
+  document.querySelectorAll('dialog .cancel').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+
+  $('move').addEventListener('change', event => {
+    const target = event.target.value, chosen = [...picked];
+    event.target.value = '';
+    if (target === 'new') askFolder('New folder', '', name => moveTo(chosen, name));
+    else if (target === 'none') moveTo(chosen, '');
+    else if (target) moveTo(chosen, target.slice(2));
+  });
+  confirmTwice($('remove'), 'Delete these?', () => remove([...picked]));
+  $('deselect').addEventListener('click', () => { picked.clear(); render(); });
+  $('more').addEventListener('click', () => { limit += PAGE; render(); });
+  query.addEventListener('input', () => { limit = PAGE; picked.clear(); render(); });
+
+  /**
+   * Read the bookmarks file every major browser exports. The document is parsed inert
+   * (DOMParser runs no scripts and loads nothing). Nested folders become "Outer / Inner".
+   */
+  function parseBookmarks(html) {
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    const wrappers = /^(bookmarks( bar| menu| toolbar)?|favou?rites( bar)?|other bookmarks|mobile bookmarks)$/i;
+    const found = [];
+    for (const link of page.querySelectorAll('a[href]')) {
+      const url = link.getAttribute('href').trim();
+      if (!isWeb(url) || url.length > 4000) continue;
+      const path = [];
+      for (let group = link.closest('dl'); group; group = group.parentElement && group.parentElement.closest('dl')) {
+        // The folder title is the <h3> just before the list, or its parent <dt>'s child.
+        let title = group.previousElementSibling;
+        while (title && !/^H[1-6]$/.test(title.tagName)) title = title.tagName === 'P' ? title.previousElementSibling : title.querySelector && title.querySelector(':scope > h3');
+        if (title && title.tagName === 'H3' && !wrappers.test(title.textContent.trim())) path.unshift(title.textContent.trim());
+      }
+      found.push({ title: link.textContent.trim().slice(0, 200) || host(url), url, folder: path.join(' / ').slice(0, 80) });
+    }
+    return found;
+  }
+
+  function importFile(text) {
+    const found = parseBookmarks(text);
+    if (!found.length) { say('No bookmarks were found in that file.'); return; }
+    const known = new Set(marks.map(mark => mark.url));
+    const fresh = found.filter(mark => !known.has(mark.url) && known.add(mark.url));
+    if (fresh.length) {
+      post('bm-import|' + JSON.stringify(fresh));
+      marks = marks.concat(fresh);
+    }
+    folder = ALL;
+    const skipped = found.length - fresh.length;
+    say((fresh.length ? 'Imported ' + plural(fresh.length, 'bookmark') + '.' : 'Nothing new to import.') + (skipped ? ' Skipped ' + skipped.toLocaleString() + ' you already have.' : ''));
+    render();
+  }
+
+  function exportHtml() {
+    const escape = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const lines = (items, pad) => items.map(mark => pad + '<DT><A HREF="' + escape(mark.url) + '">' + escape(mark.title || host(mark.url)) + '</A>\n').join('');
+    return '<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n'
+      + folderNames().map(name => '    <DT><H3>' + escape(name) + '</H3>\n    <DL><p>\n' + lines(marks.filter(mark => mark.folder === name), '        ') + '    </DL><p>\n').join('')
+      + lines(marks.filter(mark => !mark.folder), '    ')
+      + '</DL><p>\n';
+  }
+
+  $('import').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 30e6) { say('That file is too large.'); return; }
+    file.text().then(importFile, () => say('That file could not be read.'));
+  });
+  $('export').addEventListener('click', () => {
+    post('save-file|patina-bookmarks.html|' + enc(exportHtml()));
+  });
+
+  /** Native calls this after every change: [{title, url, folder}]. */
+  let updateTimer = 0;
+  window.bookmarksUpdate = data => {
+    // Moving a folder sends one edit per bookmark and native answers each of them: show only the last.
+    clearTimeout(updateTimer);
+    updateTimer = setTimeout(() => {
+      const chosen = new Set([...picked].map(mark => mark.url));
+      marks = data;
+      picked.clear();
+      marks.forEach(mark => { if (chosen.has(mark.url)) picked.add(mark); });
+      render();
+    }, 60);
+  };
+  window.importBookmarksHtml = importFile;
+  render();
+})();
+</script>

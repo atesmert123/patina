@@ -1,0 +1,90 @@
+@keyframes d1 {
+  to {
+    transform: translate(9vmax, 7vmax) scale(1.25);
+  }
+}
+@keyframes d2 {
+  to {
+    transform: translate(-10vmax, 6vmax) scale(0.85);
+  }
+}
+@keyframes d3 {
+  to {
+    transform: translate(7vmax, -9vmax) scale(1.18);
+  }
+}
+@keyframes hue {
+  from {
+    filter: hue-rotate(0deg);
+  }
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+@keyframes grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-6%, 4%);
+  }
+  40% {
+    transform: translate(5%, -7%);
+  }
+  60% {
+    transform: translate(-4%, -5%);
+  }
+  80% {
+    transform: translate(7%, 6%);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fadeout {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes slidein {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+}
+@keyframes slideout {
+  to {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+  #glow *,
+  #grain {
+    animation: none !important;
+  }
+}

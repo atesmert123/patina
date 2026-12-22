@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patina</title>
+<style>
+/* Same tokens as chrome.html, for the small toolbar of a popped-out window. */
+body {
+  --surface: #202420; --fg: rgb(236 239 231); --raise: #fff;
+  --accent: #b8d0aa; --accent-ink: #b8d0aa; --warn: #e6b35a;
+  --fg-2: color-mix(in srgb, var(--fg) 74%, var(--surface));
+  --fg-3: color-mix(in srgb, var(--fg) 69%, var(--surface));
+  --hover: color-mix(in srgb, var(--fg) 9%, transparent);
+  --press: color-mix(in srgb, var(--fg) 15%, transparent);
+  --line: color-mix(in srgb, var(--fg) 12%, transparent);
+  --field: color-mix(in srgb, var(--fg) 6%, transparent);
+  --field-focus: color-mix(in srgb, var(--raise) 6%, var(--surface));
+  --r-btn: 9px; --r-field: 11px;
+  color-scheme: dark;
+}
+body[data-light] {
+  --fg: rgb(36 39 32); --warn: #8a5a00;
+  --fg-2: color-mix(in srgb, var(--fg) 82%, var(--surface));
+  --fg-3: color-mix(in srgb, var(--fg) 72%, var(--surface));
+  --field: rgb(255 255 255 / .72); --field-focus: #fff;
+  color-scheme: light;
+}
+body[data-style="sharp"] { --r-btn: 4px; --r-field: 4px; }
+body[data-style="pill"] { --r-field: 99px; }
+body[data-style="minimal"] { --field: transparent; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: var(--surface); color: var(--fg);
+  font: 500 13px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-user-select: none; user-select: none; cursor: default;
+}
+button, input { font: inherit; color: inherit; margin: 0; }
+button { border: 0; padding: 0; background: none; cursor: default; }
+svg { display: block; flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+:focus { outline: 0; }
+button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -1px; }
+
+.row{height:54px;
+  display: flex; align-items: center; gap: 2px; padding-right: 12px;
+  border-bottom: 1px solid var(--line);
+}
+body[data-framed] .row { border-color: transparent; }
+body .row { padding-left: 12px; }
+body[data-mac] .row { padding-left: 78px; }   /* window buttons */
+.btn { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--r-btn); color: var(--fg-2); }
+.btn:hover { background: var(--hover); color: var(--fg); }
+.btn:active { background: var(--press); }
+.omni {
+  position: relative; flex: 1 1 0; min-width: 0; height: 32px; margin: 0 8px;
+  display: flex; align-items: center; gap: 6px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: var(--r-field); background: var(--field);
+}
+.omni:focus-within { background: var(--field-focus); border-color: var(--accent-ink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); }
+.omni > svg { width: 15px; height: 15px; color: var(--fg-2); }
+.omni[data-kind="insecure"] > svg { color: var(--warn); }
+[hidden] { display: none !important; }
+.omni.find { flex: 0 1 220px; }
+#find-count { flex: none; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+#find { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: 0; -webkit-user-select: text; user-select: text; }
+#address {
+  flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: 0;
+  font-weight: 400; text-overflow: ellipsis;
+  -webkit-user-select: text; user-select: text; cursor: text;
+}
+::placeholder { color: var(--fg-3); opacity: 1; }
+.return { flex: none; height: 30px; padding: 0 11px; display: flex; align-items: center; gap: 6px; border-radius: var(--r-btn); color: var(--fg-2); }
+.return:hover { background: var(--hover); color: var(--fg); }
+@media (max-width: 520px) { .return span { display: none; } .return { padding: 0 7px; } }
+</style>
+</head>
+<body>
+<div class="row" id="row">
+  <button class="btn" id="back" aria-label="Back" title="Back"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+  <button class="btn" id="forward" aria-label="Forward" title="Forward"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+  <button class="btn" id="reload" aria-label="Reload" title="Reload"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+  <div class="omni" id="omni" data-kind="search">
+    <svg id="kind" viewBox="0 0 24 24" aria-hidden="true"></svg>
+    <input id="address" type="text" placeholder="Search or enter an address" aria-label="Address and search"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  </div>
+  <div class="omni find" id="find-bar" hidden>
+    <input id="find" type="text" placeholder="Find in page" aria-label="Find in page" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <span id="find-count" aria-live="polite"></span>
+  </div>
+  <button class="return" id="popin" title="Return this tab to the main window" aria-label="Return to tabs">
+    <svg viewBox="0 0 24 24"><path d="M13 21h6a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6"/><path d="m3 21 9-9"/><path d="M9 21H3v-6"/></svg><span>Return to tabs</span>
+  </button>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const send = message => window.ipc.postMessage(message);
+const address = $('address');
+let current = '';        // the page address
+let editing = false;     // focus/blur events, because activeElement survives a click into the page view
+let dirty = false;
+
+const ICONS = {
+  search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+  secure: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  insecure: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  internal: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M14 4v4"/><path d="M18 4v4"/><path d="M2 8h20"/>',
+};
+function paint() {
+  const url = dirty ? '' : current;
+  const kind = !url ? 'search' : /^https:/i.test(url) ? 'secure' : /^(patina|file):/i.test(url) ? 'internal' : 'insecure';
+  $('omni').dataset.kind = kind;
+  $('omni').title = kind === 'secure' ? 'Connection is secure' : kind === 'insecure' ? 'Connection is not secure' : '';
+  $('kind').innerHTML = ICONS[kind];
+}
+function setAddress(url) {
+  url = String(url || '');
+  if (url === 'patina://newtab') url = '';
+  const changed = url !== current;
+  current = url;
+  if (editing && dirty) return;                    // never replace what is being typed
+  if (changed || !dirty) { dirty = false; address.value = current; }
+  paint();
+}
+
+for (const id of ['back', 'forward', 'reload', 'popin']) $(id).addEventListener('click', () => send(id));
+$('row').addEventListener('mousedown', e => {
+  if (e.button === 0 && e.target === $('row')) { e.preventDefault(); send('drag-window'); }
+});
+
+let firstClick = false;
+address.addEventListener('mousedown', () => { firstClick = !editing; });
+address.addEventListener('mouseup', () => {
+  if (firstClick && address.selectionStart === address.selectionEnd) address.select();
+  firstClick = false;
+});
+address.addEventListener('focus', () => { editing = true; });
+address.addEventListener('blur', () => { editing = false; });
+address.addEventListener('input', () => { dirty = true; paint(); });
+address.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === 'Enter' && address.value.trim()) {
+    send('navigate|' + address.value.trim());      // plain text, as native expects here
+    dirty = false;
+    address.blur();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    if (dirty) { dirty = false; address.value = current; address.select(); paint(); }
+    else address.blur();
+  }
+});
+const find = $('find');
+const search = direction => send('find|' + encodeURIComponent(find.value) + '|' + direction);
+function beginFind() { $('find-bar').hidden = false; find.focus(); find.select(); if (find.value) search(1); }
+function closeFind() { $('find-bar').hidden = true; send('find||1'); send('focus-page'); }
+function findResult(index, total) { $('find-count').textContent = find.value ? (total ? index + '/' + total : 'No matches') : ''; }
+find.addEventListener('input', () => search(1));
+find.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === 'Enter') { e.preventDefault(); search(e.shiftKey ? -1 : 1); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeFind(); }
+});
+addEventListener('contextmenu', e => { if (e.target !== address) e.preventDefault(); });
+addEventListener('dragover', e => { if (e.target !== address) e.preventDefault(); });
+addEventListener('drop', e => { if (e.target !== address || e.dataTransfer.files.length) e.preventDefault(); });
+
+/** Takes the same theme object as patina.state({ theme }). */
+function setTheme(t) {
+  t = t || {};
+  const colors = t.colors || {}, css = document.body.style, light = colors.dark === false;
+  const color = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback;
+  const surface = color(colors.bg, '#202420'), accent = color(colors.acc, '#b8d0aa');
+  document.body.toggleAttribute('data-light', light);
+  document.body.toggleAttribute('data-framed', !!t.framed);
+  css.setProperty('--fg', color(colors.fg, light ? '#242720' : '#eceee6'));
+  if (t.mac !== undefined) document.body.toggleAttribute('data-mac', !!t.mac);
+  document.body.dataset.style = t.style || 'soft';
+  css.setProperty('--surface', surface);
+  css.setProperty('--accent', accent);
+  css.setProperty('--accent-ink', light ? `color-mix(in srgb, ${accent} 70%, #14170f)` : accent);
+}
+document.body.toggleAttribute('data-mac', /Mac/.test(navigator.platform));
+paint();
+</script>
+</body>
+</html>

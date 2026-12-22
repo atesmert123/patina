@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split view divider</title>
+<style>
+body { --accent: #b8d0aa; }
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+.hit {
+  position: relative; width: 100%; height: 100%;
+  display: grid; place-items: center;
+  cursor: col-resize; touch-action: none; outline: 0;
+  -webkit-user-select: none; user-select: none;
+}
+.line { width: 1px; height: 100%; background: rgb(128 134 124 / .55); }
+/* Pages with round corners have their own edges. */
+body[data-framed] .line { background: transparent; }
+.grip {
+  position: absolute; inset: 0; margin: auto; width: 5px; height: 36px; border-radius: 3px;
+  background: #7d857a; border: 1px solid rgb(255 255 255 / .35);
+}
+body .hit:is(:hover, .dragging, :focus-visible) .line { width: 3px; background: var(--accent); }
+.hit:hover .grip, .hit.dragging .grip, .hit:focus-visible .grip { background: var(--accent); }
+</style>
+</head>
+<body>
+<div class="hit" id="hit" role="separator" aria-orientation="vertical" aria-label="Resize split view" tabindex="0">
+  <div class="line"></div>
+  <div class="grip"></div>
+</div>
+<script>
+'use strict';
+const hit = document.getElementById('hit');
+const send = message => window.ipc.postMessage(message);
+let dragging = false, moved = 0, frame = 0;
+
+// Moves are summed and sent once per frame: every message makes native lay out two pages.
+function flush() {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  if (moved) send('split-drag|' + moved);
+  moved = 0;
+}
+function stop() {
+  if (!dragging) return;
+  flush();
+  dragging = false;
+  hit.classList.remove('dragging');
+  send('split-drag-end');
+}
+hit.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  dragging = true;
+  hit.classList.add('dragging');
+  try { hit.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+  send('split-drag-start');
+});
+hit.addEventListener('pointermove', e => {
+  if (!dragging || !e.movementX) return;
+  moved += e.movementX;
+  if (!frame) frame = requestAnimationFrame(flush);
+});
+hit.addEventListener('pointerup', stop);
+hit.addEventListener('pointercancel', stop);
+hit.addEventListener('lostpointercapture', stop);
+hit.addEventListener('keydown', e => {
+  const step = { ArrowLeft: -24, ArrowRight: 24 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  send('split-drag-start');
+  send('split-drag|' + step);
+  send('split-drag-end');
+});
+
+/** Optional: tints the divider with the toolbar accent. */
+function setTheme(theme) {
+  document.body.toggleAttribute('data-framed', !!theme.framed);
+  const accent = theme && theme.accent;
+  if (/^#[0-9a-f]{6}$/i.test(accent || '')) document.body.style.setProperty('--accent', accent);
+}
+</script>
+</body>
+</html>

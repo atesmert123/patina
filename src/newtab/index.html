@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>New Tab</title>
+<link rel="stylesheet" href="css/01-base.css">
+<link rel="stylesheet" href="css/02-home.css">
+<link rel="stylesheet" href="css/04-effects.css">
+<link rel="stylesheet" href="css/05-layout.css">
+<link rel="stylesheet" href="css/06-animations.css">
+</head>
+<body>
+
+<div id="wallpaper-layer" aria-hidden="true"></div><div id="glow" aria-hidden="true"><div class="gi"><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i><i class="b b5"></i><i class="b b6"></i></div></div><div id="grain" aria-hidden="true"></div><div class="catmark" id="catmark" aria-hidden="true"></div>
+<button class="customize" id="customize" title="Customize new tab" aria-label="Customize new tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></button>
+<main>
+<div id="clock" class="clock move" data-k="clock" hidden><time id="clock-time"></time><span id="clock-greeting"></span></div>
+<header class="hero move" data-k="title"><h1 id="brand"><span class="mark" id="mark" aria-hidden="true"></span><span id="brand-text">patina</span></h1><p id="motto" class="motto">privacy and peace</p></header>
+<div class="move sgroup" data-k="search"><form class="search" id="search" data-style="glass"><svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input id="q" autofocus autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search the web" aria-label="Search"><div class="engine"><button type="button" class="engine-btn" id="engine-btn" aria-haspopup="true" aria-expanded="false" aria-label="Search engine"></button><div class="engine-pop" id="engine-pop" hidden></div></div></form>
+<div class="fix" id="fix" hidden aria-live="polite"></div></div>
+<nav id="top-sites" class="tiles move" data-k="top" aria-label="Frequently visited" hidden></nav>
+<nav id="bookmark-links" class="bookmark-links move" data-k="links" aria-label="Bookmarks"></nav>
+<p id="shortcuts" class="keys move" data-k="keys">⌘ L to focus the address bar / ⌘ T for a new tab</p>
+</main>
+<div class="editbar" id="editbar" hidden><span>Drag to move. Arrow keys also work.</span><button data-act="resetLayout">Reset</button><button class="primary" data-act="editDone">Done</button></div>
+<!-- Inert text: the browser neither parses nor runs these until a script asks for them. -->
+<script type="text/plain" id="lazy-panel" data-src="panel.html"></script>
+<script type="text/plain" id="lazy-panel-css" data-src="css/03-panel.css"></script>
+<script type="text/plain" id="lazy-words" data-src="data/words.txt"></script>
+<script type="text/plain" id="lazy-cat-filled" data-src="assets/cat-filled.png"></script>
+
+<script src="js/01-settings.js"></script>
+<script src="js/02-themes.js"></script>
+<script src="js/03-wallpapers-data.js"></script>
+<script src="js/04-engines-data.js"></script>
+<script src="js/05-engines.js"></script>
+<script src="js/07-autocorrect.js"></script>
+<script src="js/08-search.js"></script>
+<script src="js/09-wallpaper-gallery.js"></script>
+<script src="js/10-colors-tint.js"></script>
+<script src="js/10b-links-clock.js"></script>
+<script src="js/11-paint.js"></script>
+<script src="js/12-panel.js"></script>
+<script src="js/13-search-title-controls.js"></script>
+<script src="js/14-app-icons.js"></script>
+<script src="js/15-glow-grain.js"></script>
+<script src="js/16-layout.js"></script>
+<script src="js/17-keyboard.js"></script>
+<script src="js/99-init.js"></script>
+</body>
+</html>

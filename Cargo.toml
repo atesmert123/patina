@@ -1,0 +1,146 @@
+[package]
+name = "patina"
+version = "2.0.0"
+edition = "2021"
+description = "Patina: a lightweight native browser built with Winit and Wry"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
+dirs = "5"
+winit = "0.30"            # direct window events for exact native WebView geometry
+wry = { version = "0.58.2", features = ["devtools"] } # OS web view (WKWebView / WebView2)
+
+# Native macOS integration (src/macos.rs). Same versions wry already uses, so
+# these add no new crates to Cargo.lock.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+objc2 = { version = "0.6.5", features = ["exception"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "block2",
+    "bitflags",
+    "objc2-core-foundation",
+    "NSAppleEventDescriptor",
+    "NSAppleEventManager",
+    "NSArray",
+    "NSBundle",
+    "NSData",
+    "NSDate",
+    "NSDictionary",
+    "NSEnumerator",
+    "NSError",
+    "NSFileManager",
+    "NSGeometry",
+    "NSKeyValueCoding",
+    "NSLocale",
+    "NSKeyValueObserving",
+    "NSNotification",
+    "NSObject",
+    "NSOperation",
+    "NSProgress",
+    "NSRange",
+    "NSSet",
+    "NSString",
+    "NSThread",
+    "NSURL",
+    "NSURLAuthenticationChallenge",
+    "NSURLCredential",
+    "NSURLError",
+    "NSURLProtectionSpace",
+    "NSURLRequest",
+    "NSURLResponse",
+    "NSURLSession",
+    "NSUUID",
+    "NSValue",
+] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "objc2-quartz-core",
+    "bitflags",
+    "block2",
+    "objc2-core-foundation",
+    "NSAlert",
+    "NSApplication",
+    "NSBitmapImageRep",
+    "NSButton",
+    "NSButtonCell",
+    "NSCell",
+    "NSColor",
+    "NSColorSpace",
+    "NSControl",
+    "NSEvent",
+    "NSGraphics",
+    "NSGraphicsContext",
+    "NSImage",
+    "NSImageRep",
+    "NSMenu",
+    "NSMenuItem",
+    "NSOpenPanel",
+    "NSPDFImageRep",
+    "NSPanel",
+    "NSPasteboard",
+    "NSPopover",
+    "NSResponder",
+    "NSRunningApplication",
+    "NSSavePanel",
+    "NSScreen",
+    "NSSecureTextField",
+    "NSText",
+    "NSTextField",
+    "NSView",
+    "NSWindow",
+    "NSWorkspace",
+] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGColor"] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-graphics", "objc2-core-foundation", "CALayer"] }
+objc2-web-kit = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "bitflags",
+    "block2",
+    "objc2-app-kit",
+    "objc2-core-foundation",
+    "WKBackForwardList",
+    "WKBackForwardListItem",
+    "WKContentRuleList",
+    "WKContentRuleListStore",
+    "WKDownload",
+    "WKDownloadDelegate",
+    "WKFrameInfo",
+    "WKNavigation",
+    "WKNavigationAction",
+    "WKNavigationDelegate",
+    "WKNavigationResponse",
+    "WKPDFConfiguration",
+    "WKSecurityOrigin",
+    "WKSnapshotConfiguration",
+    "WKUIDelegate",
+    "WKUserContentController",
+    "WKUserScript",
+    "WKWebExtension",
+    "WKWebExtensionAction",
+    "WKWebExtensionCommand",
+    "WKWebExtensionContext",
+    "WKWebExtensionController",
+    "WKWebExtensionControllerConfiguration",
+    "WKWebExtensionControllerDelegate",
+    "WKWebExtensionDataRecord",
+    "WKWebExtensionDataType",
+    "WKWebExtensionMatchPattern",
+    "WKWebExtensionPermission",
+    "WKWebExtensionTab",
+    "WKWebExtensionTabConfiguration",
+    "WKWebExtensionWindow",
+    "WKWebExtensionWindowConfiguration",
+    "WKWebView",
+    "WKWebViewConfiguration",
+    "WKWindowFeatures",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"

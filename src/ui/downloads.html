@@ -1,0 +1,194 @@
+<style>
+.file { display: flex; align-items: center; gap: 13px; padding: 12px 14px; border-top: 1px solid var(--line); }
+.file:first-child { border-top: 0; }
+.file .tile { width: 36px; height: 36px; border-radius: 9px; font-size: 10px; letter-spacing: .02em; }
+.file .grow { flex: 1; min-width: 0; }
+.file .name { font-weight: 550; }
+.file.gone .name { color: var(--mut); }
+.file .actions { display: flex; flex: none; align-items: center; gap: 6px; }
+.file .actions button:not(.icon) { height: 29px; font-size: 12.5px; }
+.track { height: 5px; margin: 7px 0 4px; overflow: hidden; border-radius: 9px; background: var(--hover); }
+.track i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--acc); transition: width .25s linear; }
+.track.unknown i { width: 32%; animation: slide 1.3s ease-in-out infinite alternate; }
+@keyframes slide { to { transform: translateX(212%); } }
+.file .problem { display: inline; font-size: 12px; }
+@media (max-width: 620px) {
+  .file { flex-wrap: wrap; }
+  .file .grow { flex-basis: calc(100% - 50px); }
+  .file .actions { width: 100%; padding-left: 49px; flex-wrap: wrap; }
+  .file .actions .icon { margin-left: auto; }
+}
+</style>
+<main>
+  <header class="bar">
+    <h1>Downloads</h1>
+    <input id="q" type="search" placeholder="Search downloads" aria-label="Search downloads" autocomplete="off" spellcheck="false">
+    <button id="done">Clear finished</button>
+    <button id="all">Clear list</button>
+  </header>
+  <div id="list" class="card"></div>
+  <div id="empty" class="empty" hidden></div>
+</main>
+<script>
+(() => {
+  const list = $('list'), query = $('q');
+  let files = [];
+  /** key → {node, file, status, seen: {bytes, at, speed}} */
+  const shown = new Map();
+
+  const keyOf = file => [file.path, file.url, file.ts].join('\n');
+  const nameOf = file => (file.path || '').split(/[\\/]/).pop() || host(file.url) || 'Download';
+  const active = file => file.status === 'Downloading';
+
+  function size(bytes) {
+    if (!bytes) return '';
+    const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
+    let unit = 0;
+    while (bytes >= 1000 && unit < 4) { bytes /= 1000; unit++; }
+    return (unit > 1 && bytes < 100 ? bytes.toFixed(1) : Math.round(bytes)) + ' ' + units[unit];
+  }
+  function when(ts) {
+    if (!ts) return '';
+    const date = new Date(ts * 1000), today = new Date().toDateString() === date.toDateString();
+    return today
+      ? date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+      : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+  function duration(seconds) {
+    if (!isFinite(seconds)) return '';
+    if (seconds < 60) return Math.max(1, Math.round(seconds)) + ' s left';
+    if (seconds < 5400) return Math.round(seconds / 60) + ' min left';
+    return (seconds / 3600).toFixed(1) + ' h left';
+  }
+
+  const button = (text, onclick) => el('button', { text, onclick });
+
+  function build(entry) {
+    const { file } = entry;
+    const forget = () => {
+      post('dl-del|' + enc(file.path));
+      files = files.filter(other => other !== file && !(file.path && other.path === file.path));
+      render();
+    };
+    const extension = (nameOf(file).match(/\.([a-z0-9]{1,4})$/i) || [])[1] || 'file';
+    const badge = tile(file.url);
+    badge.textContent = extension;
+    const actions = el('div', { class: 'actions' });
+    if (active(file)) {
+      // The id arrives with the first progress update; `entry.file` is always the latest one.
+      actions.append(button('Cancel', event => { event.target.disabled = true; post('dl-cancel|' + entry.file.id); }));
+    } else if (file.status === 'Complete') {
+      const trash = button('Delete file');
+      confirmTwice(trash, 'Delete from disk?', () => {
+        post('dl-trash|' + enc(file.path));
+        files = files.filter(other => other.path !== file.path);
+        render();
+      });
+      actions.append(
+        button('Open', () => post('dl-open|' + enc(file.path))),
+        button(MAC ? 'Show in Finder' : 'Show in folder', () => post('dl-reveal|' + enc(file.path))),
+        trash);
+    } else {
+      actions.append(button('Retry', () => post('dl-retry|' + enc(file.url))));
+    }
+    if (!active(file)) {
+      actions.append(el('button', { class: 'icon quiet', title: 'Remove from list', 'aria-label': 'Remove from list', onclick: forget }, glyph('close')));
+    }
+    const detail = el('div', { class: 'grow' }, el('div', { class: 'name clip', text: nameOf(file), title: file.path || file.url }));
+    if (active(file)) detail.append(el('div', { class: 'track', role: 'progressbar', 'aria-label': 'Progress' }, el('i')));
+    detail.append(el('div', { class: 'sub clip info' }));
+    return el('div', { class: 'file' + (active(file) || file.status === 'Complete' ? '' : ' gone') }, badge, detail, actions);
+  }
+
+  /** Update text and progress in place, so hovering and clicking survive updates. */
+  function refresh(entry, file) {
+    const info = entry.node.querySelector('.info');
+    if (!active(file)) {
+      const parts = [host(file.url), size(file.bytes), when(file.ts)].filter(Boolean).join(' · ');
+      const problem = { Failed: 'Download failed', Interrupted: 'Interrupted when Patina closed', Cancelled: 'Cancelled', Canceled: 'Cancelled' }[file.status];
+      const quiet = /^Cancel/.test(file.status);
+      info.replaceChildren(problem ? el('span', { class: quiet ? '' : 'problem', text: problem }) : '', (problem && parts ? ' · ' : '') + parts);
+      return;
+    }
+    const now = performance.now(), seen = entry.seen;
+    if (!seen) entry.seen = { bytes: file.bytes || 0, at: now, speed: 0 };
+    else if (now - seen.at > 400) {
+      const speed = Math.max(0, (file.bytes || 0) - seen.bytes) / ((now - seen.at) / 1000);
+      entry.seen = { bytes: file.bytes || 0, at: now, speed: seen.speed ? seen.speed * .6 + speed * .4 : speed };
+    }
+    const cancel = entry.node.querySelector('.actions button');
+    if (entry.id !== file.id) { entry.id = file.id; cancel.disabled = !file.id; }
+    const { speed } = entry.seen;
+    const track = entry.node.querySelector('.track');
+    track.classList.toggle('unknown', !file.total);
+    if (file.total) {
+      const percent = Math.min(100, (file.bytes || 0) / file.total * 100);
+      track.firstChild.style.width = percent + '%';
+      track.setAttribute('aria-valuenow', Math.round(percent));
+    }
+    info.textContent = [
+      file.total ? (size(file.bytes) || '0 KB') + ' of ' + size(file.total) : size(file.bytes) || 'Starting…',
+      speed ? size(speed) + '/s' : '',
+      speed && file.total ? duration((file.total - file.bytes) / speed) : '',
+      host(file.url),
+    ].filter(Boolean).join(' · ');
+  }
+
+  function render() {
+    const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = files.filter(file => {
+      const text = (nameOf(file) + ' ' + file.url).toLowerCase();
+      return words.every(word => text.includes(word));
+    });
+    const wanted = new Set();
+    let after = null;
+    for (const file of matches) {
+      const key = keyOf(file);
+      if (wanted.has(key)) continue;
+      wanted.add(key);
+      let entry = shown.get(key);
+      if (!entry || entry.status !== file.status) {
+        const next = { file, status: file.status, id: '' };
+        next.node = build(next);
+        if (entry) entry.node.replaceWith(next.node);
+        entry = next;
+        shown.set(key, entry);
+      }
+      entry.file = file;
+      refresh(entry, file);
+      const place = after ? after.nextSibling : list.firstChild;
+      if (entry.node !== place) list.insertBefore(entry.node, place);
+      after = entry.node;
+    }
+    shown.forEach((entry, key) => {
+      if (!wanted.has(key)) { entry.node.remove(); shown.delete(key); }
+    });
+    list.hidden = !wanted.size;
+    $('empty').hidden = !!wanted.size;
+    $('empty').replaceChildren(
+      el('b', { text: files.length ? 'Nothing found' : 'No downloads yet' }),
+      files.length ? 'No download matches that search.' : 'Files you download will show up here.');
+    $('done').disabled = !files.some(file => file.status === 'Complete');
+    $('all').disabled = !files.some(file => !active(file));
+  }
+
+  /** Native calls this whenever a download changes. Newest first: {url, path, status, bytes, total, ts, id}. */
+  window.downloadsUpdate = items => {
+    files = items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    render();
+  };
+
+  $('done').addEventListener('click', () => {
+    post('dl-clear-done');
+    files = files.filter(file => file.status !== 'Complete');
+    render();
+  });
+  confirmTwice($('all'), 'Clear the list?', () => {
+    post('dl-clear');
+    files = files.filter(active);
+    render();
+  });
+  query.addEventListener('input', render);
+  downloadsUpdate(__DATA__);
+})();
+</script>

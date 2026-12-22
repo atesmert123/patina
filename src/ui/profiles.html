@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en" data-mode="__MODE__">
+<head>
+<meta charset="utf-8">
+<title>Patina profiles</title>
+<style>
+:root {
+  --bg: __BG__; --fg: __FG__; --mut: __MUT__; --line: __LINE__; --acc: __ACC__; --on-acc: __ONACC__;
+  --card: color-mix(in srgb, #000 20%, var(--bg));
+  --field: color-mix(in srgb, #000 16%, var(--bg));
+  --raised: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --hover: color-mix(in srgb, var(--fg) 9%, transparent);
+  --tint: color-mix(in srgb, var(--acc) 20%, transparent);
+  --acc-text: color-mix(in srgb, var(--acc) 82%, var(--fg));
+  --bad: #f2938b;
+  color-scheme: dark;
+}
+:root[data-mode="light"] {
+  --card: color-mix(in srgb, #fff 66%, var(--bg)); --field: #fff; --raised: color-mix(in srgb, #fff 70%, var(--bg));
+  --acc-text: color-mix(in srgb, var(--acc) 62%, var(--fg)); --bad: #b3372c;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  overflow-y: auto; background: var(--bg); color: var(--fg);
+  font: 13.5px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; cursor: default;
+}
+:focus { outline: 0; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+#drag { position: fixed; inset: 0 0 auto; z-index: 5; height: 30px; }
+main { display: flex; flex-direction: column; align-items: center; min-height: 100%; padding: 58px 28px 34px; }
+#app-icon { width: 60px; height: 60px; }
+/* This one is only white lines. */
+:root[data-mode="light"] #app-icon[data-icon="patina_bare"] { border-radius: 15px; background: #39413a; }
+h1 { margin: 16px 0 6px; font-size: 25px; font-weight: 600; letter-spacing: -.015em; }
+p.lead { max-width: 56ch; margin: 0 0 34px; color: var(--mut); font-size: 14px; text-align: center; text-wrap: balance; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button svg { display: block; width: 16px; height: 16px; }
+
+/* ---- Cards ---- */
+#grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; width: 100%; max-width: 720px; margin-bottom: 34px; }
+.card {
+  position: relative; width: 164px; height: 180px; border-radius: 14px;
+  background: var(--card); transition: background-color .12s, transform .12s;
+}
+.card.tint { background: color-mix(in srgb, var(--c) 30%, var(--card)); }
+.card:hover { background: color-mix(in srgb, var(--fg) 7%, var(--card)); }
+.card.tint:hover { background: color-mix(in srgb, var(--c) 42%, var(--card)); }
+.card > .face {
+  display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; height: 100%; padding: 17px 12px 0;
+  border: 1px solid transparent; border-radius: inherit; background: none;
+}
+.card .name { max-width: 104px; overflow: hidden; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.card .state { margin-top: -7px; color: var(--mut); font-size: 11.5px; }
+.card.here > .face { border-color: var(--acc); }
+.card .more { position: absolute; top: 9px; right: 7px; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--mut); }
+.card .more:hover, .card .more[aria-expanded="true"] { background: var(--hover); color: var(--fg); }
+.card.add { background: none; }
+.card.add > .face { border: 1.5px dashed color-mix(in srgb, var(--fg) 30%, transparent); color: var(--mut); }
+.card.add:hover > .face { border-color: var(--acc); color: var(--fg); }
+.card.add .disc { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: var(--hover); }
+.card.add .disc svg { width: 26px; height: 26px; }
+.card.dragged { opacity: .35; }
+.card.target::before { content: ""; position: absolute; inset: 8px auto 8px -10px; width: 3px; border-radius: 3px; background: var(--acc); }
+
+/* ---- Bottom row ---- */
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; width: 100%; max-width: 560px; margin-top: auto; }
+.outline { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 17px; border: 1px solid var(--acc); border-radius: 10px; background: none; color: var(--acc-text); font-weight: 550; }
+.outline:hover { background: var(--tint); }
+.outline svg { width: 17px; height: 17px; }
+.check { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.check input { position: absolute; opacity: 0; }
+.check i { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border: 1.5px solid color-mix(in srgb, var(--fg) 42%, transparent); border-radius: 5px; color: transparent; }
+.check i svg { width: 13px; height: 13px; stroke-width: 3.2; }
+.check input:checked + i { border-color: var(--acc); background: var(--acc); color: var(--on-acc); }
+.check input:focus-visible + i { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* ---- Card menu ---- */
+#menu { position: fixed; z-index: 20; min-width: 158px; padding: 5px; border: 1px solid var(--line); border-radius: 11px; background: var(--raised); box-shadow: 0 14px 40px rgba(0, 0, 0, .36); }
+#menu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 29px; padding: 0 9px; border: 0; border-radius: 7px; background: none; text-align: left; white-space: nowrap; }
+#menu button:hover, #menu button:focus-visible { background: var(--tint); outline: 0; }
+#menu button:disabled { opacity: .4; background: none; cursor: default; }
+#menu button.bad { color: var(--bad); }
+#menu svg { width: 15px; height: 15px; }
+
+/* ---- Editor ---- */
+dialog { padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); color: var(--fg); box-shadow: 0 24px 70px rgba(0, 0, 0, .5); }
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+#editor { width: min(660px, calc(100vw - 32px)); max-height: calc(100vh - 44px); overflow: hidden; }
+#editor form { display: flex; flex-direction: column; max-height: calc(100vh - 46px); }
+#editor .cols { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 0; }
+.preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px 16px; border-right: 1px solid var(--line); background: var(--bg); }
+.preview .card { pointer-events: none; }
+.fields { padding: 20px 20px 6px; overflow-y: auto; }
+.fields > div, .fields > label { display: block; margin-bottom: 15px; }
+.fields .k { display: block; margin-bottom: 6px; color: var(--mut); font-size: 12px; }
+input[type=text], select { width: 100%; height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--field); color: inherit; font: inherit; }
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a9188' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+}
+input[type=text] { -webkit-user-select: text; user-select: text; cursor: text; }
+input[type=text]:focus, select:focus { border-color: var(--acc); outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 24%, transparent); }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--hover); }
+.seg button { height: 26px; padding: 0 13px; border: 0; border-radius: 7px; background: none; color: var(--mut); }
+.seg button:hover { color: var(--fg); }
+.seg button[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); font-weight: 600; }
+.colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.colors > * { position: relative; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--c); cursor: pointer; }
+.colors > [aria-pressed="true"], .colors > label.on { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--acc); }
+.colors label { display: grid; place-items: center; border: 1.5px dashed color-mix(in srgb, var(--fg) 40%, transparent); }
+.colors label.on { border: 0; }
+.colors label svg { width: 13px; height: 13px; }
+.colors label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 3px; height: 150px; padding: 5px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.icons button { display: grid; place-items: center; height: 34px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--mut); }
+.icons button:hover { background: var(--hover); color: var(--fg); }
+.icons button[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
+.icons svg { width: 18px; height: 18px; }
+.icons p { grid-column: 1/-1; margin: 12px; color: var(--mut); text-align: center; }
+#icon-find { margin-bottom: 6px; }
+.photo { display: flex; align-items: center; gap: 10px; }
+.plain { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); }
+.plain:hover { background: var(--hover); }
+.primary { height: 34px; padding: 0 18px; border: 0; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-weight: 600; }
+.primary:hover { background: color-mix(in srgb, var(--acc) 88%, var(--fg)); }
+.primary.bad { background: var(--bad); color: #2a0f0c; }
+:root[data-mode="light"] .primary.bad { color: #fff; }
+.primary:disabled { opacity: .5; }
+.two { display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px; }
+.buttons { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 13px 20px; border-top: 1px solid var(--line); }
+.problem { flex: 1; color: var(--bad); font-size: 12.5px; }
+#remove { width: min(410px, calc(100vw - 32px)); }
+#remove h2 { margin: 20px 20px 6px; font-size: 16px; }
+#remove p { margin: 0 20px 18px; color: var(--mut); }
+#toast { position: fixed; left: 50%; bottom: 22px; z-index: 30; max-width: calc(100vw - 40px); padding: 9px 16px; transform: translateX(-50%); border-radius: 10px; background: var(--fg); color: var(--bg); }
+@media (max-width: 600px) {
+  #editor .cols { grid-template-columns: 1fr; overflow-y: auto; }
+  .preview { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="drag"></div>
+<main>
+  <img id="app-icon" src="__ICON__" data-icon="__ICON_NAME__" alt="">
+  <h1>Who’s using Patina?</h1>
+  <p class="lead">Each profile has its own tabs, history, bookmarks, sign-ins and look. Create profiles for friends and family, or split between work and fun.</p>
+  <div id="grid" role="list"></div>
+  <footer>
+    <button class="outline" id="guest">Guest mode</button>
+    <label class="check" id="startup-row"><input type="checkbox" id="startup"><i></i>Show on startup</label>
+  </footer>
+</main>
+<div id="menu" role="menu" hidden></div>
+<div id="toast" role="alert" hidden></div>
+
+<dialog id="editor" aria-label="Edit profile"><form method="dialog">
+  <div class="cols">
+    <div class="preview"><div id="preview"></div></div>
+    <div class="fields">
+      <label><span class="k">Name</span><input type="text" id="name" maxlength="40" placeholder="Profile 1" autocomplete="off" spellcheck="false"></label>
+      <div><span class="k">Picture</span><div class="seg" data-field="avatar"><button type="button" data-v="icon">Icon</button><button type="button" data-v="text">Letters</button><button type="button" data-v="image">Photo</button></div></div>
+      <div data-for="icon"><input type="text" id="icon-find" placeholder="Search icons" aria-label="Search icons" autocomplete="off" spellcheck="false"><div class="icons" id="icons"></div></div>
+      <label data-for="text"><span class="k">Letters or emoji</span><input type="text" id="text" maxlength="8" placeholder="Uses the first letter of the name" autocomplete="off" spellcheck="false"></label>
+      <div data-for="image" class="photo"><button type="button" class="plain" id="photo">Choose photo…</button><input type="file" id="file" accept="image/*" hidden></div>
+      <div><span class="k">Color</span><div class="colors" id="colors"></div></div>
+      <div><span class="k">Shape</span><div class="seg" data-field="shape"><button type="button" data-v="circle">Circle</button><button type="button" data-v="rounded">Rounded</button><button type="button" data-v="square">Square</button></div></div>
+      <div><label class="check"><input type="checkbox" id="tint"><i></i>Color the whole card</label></div>
+      <div class="two" id="new-only">
+        <label><span class="k">Start with</span><select id="from"></select></label>
+        <label><span class="k">Theme</span><select id="theme"></select></label>
+      </div>
+    </div>
+  </div>
+  <div class="buttons"><span class="problem" id="problem" role="alert"></span><button type="button" class="plain" id="cancel">Cancel</button><button class="primary" id="save">Save</button></div>
+</form></dialog>
+
+<dialog id="remove" aria-labelledby="remove-title">
+  <h2 id="remove-title"></h2>
+  <p>Its bookmarks, history, settings, extensions, cookies and site data are deleted from this computer. This can’t be undone. Downloaded files stay.</p>
+  <div class="buttons"><button class="plain" id="keep">Cancel</button><button class="primary bad" id="really">Delete profile</button></div>
+</dialog>
+
+<script>__LUCIDE__</script>
+<script>
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const post = message => { try { window.ipc.postMessage(message); } catch (_) {} };
+  const COLORS = ['#71875d', '#4a7fc1', '#a05fb4', '#c96a4b', '#c9a13b', '#3f9a94', '#c25579', '#5c6672', '#1f2a24', '#e4d9c4'];
+  const THEMES = __THEMES__;
+  let S = __DATA__;
+
+  function el(tag, props, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props || {})) {
+      if (value === undefined || value === null || value === false) continue;
+      if (key === 'text') node.textContent = value;
+      else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+      else node.setAttribute(key, value === true ? '' : value);
+    }
+    node.append(...children.filter(Boolean));
+    return node;
+  }
+
+  /* ---- Cards ---- */
+  let dragged = '';
+  function card(profile, live) {
+    const here = live && profile.id === S.current, open = live && !here && S.running.includes(profile.id);
+    const face = el(live ? 'button' : 'div', { class: 'face', title: live && profile.name },
+      el('span', { class: 'name', dir: 'auto', text: profile.name || 'Profile' }), avatar(profile, 74),
+      (here || open) && el('span', { class: 'state', text: here ? 'This window' : 'Open' }));
+    const node = el('div', { class: 'card' + (profile.tint ? ' tint' : '') + (here ? ' here' : ''), role: live && 'listitem' }, face);
+    if (/^#[0-9a-f]{6}$/i.test(profile.color)) node.style.setProperty('--c', profile.color);
+    if (!live) return node;
+    face.addEventListener('click', () => post('pick|' + profile.id));
+    const more = el('button', { class: 'more', 'aria-label': 'Options for ' + profile.name, 'aria-haspopup': 'menu' }, lucide('more'));
+    more.addEventListener('click', event => { event.stopPropagation(); if (menuFor === more) closeMenu(); else openMenu(more, profile); });
+    node.addEventListener('contextmenu', event => { event.preventDefault(); openMenu(more, profile); });
+    node.append(more);
+    node.draggable = true;
+    node.addEventListener('dragstart', event => { dragged = profile.id; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', profile.name); node.classList.add('dragged'); });
+    node.addEventListener('dragend', () => { dragged = ''; node.classList.remove('dragged'); clearTarget(); });
+    dropTarget(node, profile.id);
+    return node;
+  }
+  const clearTarget = () => document.querySelectorAll('.target').forEach(node => node.classList.remove('target'));
+  function dropTarget(node, before) {
+    node.addEventListener('dragover', event => { if (!dragged) return; event.preventDefault(); clearTarget(); if (dragged !== before) node.classList.add('target'); });
+    node.addEventListener('drop', event => { event.preventDefault(); if (dragged && dragged !== before) post('move|' + dragged + '|' + before); });
+  }
+  function draw() {
+    closeMenu();
+    const add = el('div', { class: 'card add', role: 'listitem' }, el('button', { class: 'face', id: 'add', onclick: () => edit('') }, el('span', { class: 'name', text: 'Add' }), el('span', { class: 'disc' }, lucide('plus'))));
+    dropTarget(add, '');
+    $('grid').replaceChildren(...S.list.map(profile => card(profile, true)), add);
+    $('startup').checked = S.show;
+    // With a single profile there is nothing to ask, so the choice would do nothing.
+  }
+
+  /* ---- Card menu ---- */
+  let menuFor = null;
+  function openMenu(button, profile) {
+    closeMenu();
+    menuFor = button;
+    button.setAttribute('aria-expanded', 'true');
+    const at = S.list.findIndex(other => other.id === profile.id);
+    const item = (icon, label, run, off, why) => {
+      const node = el('button', { role: 'menuitem', disabled: off, title: off && why, class: icon === 'trash' && 'bad' }, lucide(icon), el('span', { text: label }));
+      node.addEventListener('click', () => { closeMenu(); run(); });
+      return node;
+    };
+    $('menu').replaceChildren(
+      item('edit', 'Edit…', () => edit(profile.id)),
+      item('left', 'Move left', () => post('move|' + profile.id + '|' + S.list[at - 1].id), at === 0),
+      item('right', 'Move right', () => post('move|' + profile.id + '|' + (S.list[at + 2] || { id: '' }).id), at === S.list.length - 1),
+      item('trash', 'Delete…', () => askRemove(profile), profile.id === S.main || profile.id === S.current, profile.id === S.main ? 'The first profile can’t be deleted' : 'You are using this profile'));
+    $('menu').hidden = false;
+    const box = button.getBoundingClientRect(), menu = $('menu').getBoundingClientRect();
+    $('menu').style.left = Math.max(8, Math.min(box.right - 26, innerWidth - menu.width - 8)) + 'px';
+    $('menu').style.top = (box.bottom + 4 + menu.height > innerHeight - 8 ? box.top - menu.height - 4 : box.bottom + 4) + 'px';
+    $('menu').querySelector('button').focus();
+  }
+  function closeMenu() {
+    if (menuFor) menuFor.removeAttribute('aria-expanded');
+    menuFor = null;
+    $('menu').hidden = true;
+  }
+  document.addEventListener('mousedown', event => { if (menuFor && !$('menu').contains(event.target) && !menuFor.contains(event.target)) closeMenu(); });
+  addEventListener('scroll', closeMenu, true);
+  addEventListener('resize', closeMenu);
+
+  /* ---- Editor ---- */
+  let form = {};
+  /** The first "Profile 3" that is not taken. */
+  function freeName() {
+    let number = S.list.length + 1;
+    while (S.list.some(profile => profile.name.toLowerCase() === 'profile ' + number)) number++;
+    return 'Profile ' + number;
+  }
+  function edit(id) {
+    closeMenu();
+    if ($('remove').open) $('remove').close();
+    const known = S.list.find(profile => profile.id === id);
+    if (id && !known) return;
+    form = known ? { ...known } : { id: '', name: freeName(), color: COLORS[(S.list.length) % 8], avatar: 'icon', icon: 'user-round', text: '', image: '', shape: 'circle', tint: false };
+    $('editor').setAttribute('aria-label', known ? 'Edit profile' : 'Add profile');
+    $('save').textContent = known ? 'Save' : 'Add profile';
+    $('name').value = form.name;
+    $('text').value = form.text;
+    $('tint').checked = form.tint;
+    $('icon-find').value = '';
+    $('problem').textContent = '';
+    $('new-only').style.setProperty('display', known ? 'none' : 'grid', 'important');
+    $('from').replaceChildren(new Option('Fresh settings', ''), ...S.list.map(profile => new Option('Settings and bookmarks of ' + profile.name, profile.id)));
+    fillThemes();
+    icons();
+    paint();
+    if (!$('editor').open) $('editor').showModal();
+    $('save').disabled = false;
+    $('name').focus();
+    $('name').select();
+    document.querySelector('.fields').scrollTop = 0;
+  }
+  function fillThemes() {
+    const own = $('from').value ? [new Option('Same as that profile', '')] : [];
+    $('theme').replaceChildren(...own, ...THEMES.map(([name]) => new Option(name[0].toUpperCase() + name.slice(1), name)));
+  }
+  $('from').addEventListener('change', fillThemes);
+  function icons() {
+    const words = $('icon-find').value.toLowerCase().trim();
+    const names = lucideAvatars.filter(name => name.replace(/-/g, ' ').includes(words));
+    $('icons').replaceChildren(...(names.length ? names.map(name => {
+      const face = avatar({ avatar: 'icon', icon: name }, 34).firstChild;
+      face.removeAttribute('style');
+      return el('button', { type: 'button', title: name.replace(/-/g, ' '), 'aria-label': name.replace(/-/g, ' '), 'data-v': name, 'aria-pressed': String(name === form.icon), onclick: () => { form.icon = name; paint(); } }, face);
+    }) : [el('p', { text: 'No icon with that name' })]));
+  }
+  $('icon-find').addEventListener('input', icons);
+  function paint() {
+    $('preview').replaceChildren(card(form, false));
+    for (const group of document.querySelectorAll('[data-field]')) for (const button of group.children) button.setAttribute('aria-pressed', String(form[group.dataset.field] === button.dataset.v));
+    for (const node of document.querySelectorAll('[data-for]')) node.hidden = node.dataset.for !== form.avatar;
+    for (const button of $('icons').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.v === form.icon));
+    for (const node of $('colors').querySelectorAll('button')) node.setAttribute('aria-pressed', String(node.dataset.v === form.color));
+    const own = !COLORS.includes(form.color), label = $('own-color').parentNode;
+    label.classList.toggle('on', own);
+    label.style.setProperty('--c', own ? form.color : 'transparent');
+    $('own-color').value = form.color;
+    $('photo').lastChild.textContent = form.image ? 'Choose another photo…' : 'Choose photo…';
+  }
+  $('colors').append(...COLORS.map(color => {
+    const node = el('button', { type: 'button', title: color, 'aria-label': 'Color ' + color, 'data-v': color, onclick: () => { form.color = color; paint(); } });
+    node.style.setProperty('--c', color);
+    return node;
+  }), el('label', { title: 'Any color' }, lucide('pipette'), el('input', { type: 'color', id: 'own-color', 'aria-label': 'Any color', oninput: event => { form.color = event.target.value.toLowerCase(); paint(); } })));
+  for (const group of document.querySelectorAll('[data-field]')) group.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    form[group.dataset.field] = button.dataset.v;
+    paint();
+    if (button.dataset.v === 'image' && !form.image) $('file').click();
+  });
+  $('name').addEventListener('input', () => { form.name = $('name').value; $('problem').textContent = ''; paint(); });
+  $('text').addEventListener('input', () => { form.text = $('text').value.trim(); paint(); });
+  $('tint').addEventListener('change', () => { form.tint = $('tint').checked; paint(); });
+  $('photo').addEventListener('click', () => $('file').click());
+
+  /** Cut the middle out and shrink it, so the original never leaves this page. */
+  $('file').addEventListener('change', () => {
+    const file = $('file').files[0];
+    $('file').value = '';
+    if (!file) return;
+    const address = URL.createObjectURL(file), picture = new Image();
+    picture.onload = () => {
+      const side = Math.min(picture.naturalWidth, picture.naturalHeight), canvas = el('canvas', { width: 256, height: 256 });
+      const pen = canvas.getContext('2d');
+      pen.imageSmoothingQuality = 'high';
+      pen.drawImage(picture, (picture.naturalWidth - side) / 2, (picture.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+      URL.revokeObjectURL(address);
+      form.image = canvas.toDataURL('image/png');
+      form.avatar = 'image';
+      $('problem').textContent = '';
+      paint();
+    };
+    picture.onerror = () => { URL.revokeObjectURL(address); $('problem').textContent = 'This picture can’t be read.'; };
+    picture.src = address;
+  });
+
+  document.querySelector('#editor form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!form.name.trim()) { $('problem').textContent = 'Give the profile a name.'; $('name').focus(); return; }
+    if (form.avatar === 'image' && !form.image) { $('problem').textContent = 'Choose a photo, or another kind of picture.'; return; }
+    $('save').disabled = true;
+    post('save|' + JSON.stringify(form.id ? form : { ...form, from: $('from').value, theme: $('theme').value }));
+  });
+  $('cancel').addEventListener('click', () => $('editor').close());
+
+  /* ---- Delete ---- */
+  let doomed = '';
+  function askRemove(profile) {
+    doomed = profile.id;
+    $('remove-title').textContent = 'Delete “' + profile.name + '”?';
+    $('really').disabled = false;
+    $('really').textContent = 'Delete profile';
+    $('remove').showModal();
+    $('keep').focus();
+  }
+  $('keep').addEventListener('click', () => $('remove').close());
+  $('really').addEventListener('click', () => { $('really').disabled = true; $('really').textContent = 'Deleting…'; post('delete|' + doomed); });
+
+  /* ---- The rest ---- */
+  $('guest').prepend(lucide('guest'));
+  $('photo').prepend(lucide('upload'));
+  document.querySelectorAll('.check i').forEach(box => box.append(lucide('check')));
+  $('guest').addEventListener('click', () => post('guest'));
+  $('startup').addEventListener('change', () => post('startup|' + ($('startup').checked ? 1 : 0)));
+  $('drag').addEventListener('mousedown', event => { if (!event.button) post('drag'); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      if (menuFor) { const button = menuFor; closeMenu(); button.focus(); }
+      else if (!document.querySelector('dialog[open]')) post('close');
+      return;
+    }
+    if (menuFor && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      const items = [...$('menu').querySelectorAll('button:enabled')], step = event.key === 'ArrowDown' ? 1 : -1;
+      items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+      event.preventDefault();
+    }
+  });
+  let toastTimer = 0;
+
+  /* ---- Called by native ---- */
+  window.show = data => { const same = JSON.stringify(data) === JSON.stringify(S); S = data; if (!same) draw(); };
+  window.saved = () => $('editor').close();
+  window.deleted = () => $('remove').close();
+  window.edit = edit;
+  window.problem = text => {
+    if ($('remove').open) $('remove').close();
+    if ($('editor').open) { $('save').disabled = false; $('problem').textContent = text; return; }
+    $('toast').textContent = text;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000);
+  };
+  draw();
+})();
+</script>
+</body>
+</html>

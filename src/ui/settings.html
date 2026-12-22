@@ -1,0 +1,1412 @@
+<style>
+.settings { display: grid; grid-template-columns: 208px minmax(0, 700px); gap: 34px; justify-content: center; max-width: 1040px; margin: 0 auto; padding: 0 24px 90px; }
+.side { position: sticky; top: var(--nav-h); align-self: start; max-height: calc(100vh - var(--nav-h)); padding: 24px 0 20px; overflow-y: auto; scrollbar-width: none; }
+.side::-webkit-scrollbar { display: none; }
+.side .title { display: flex; align-items: center; gap: 10px; margin: 0 0 14px 2px; }
+.side .title img { width: 28px; height: 28px; border-radius: 7px; }
+.side input { width: 100%; margin-bottom: 12px; }
+.sections { display: grid; gap: 1px; }
+.sections button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0 10px; border-color: transparent; background: transparent; color: var(--mut); text-align: left; }
+.sections button:hover { background: var(--hover); color: var(--fg); }
+.sections button.active { background: var(--tint); color: var(--fg); font-weight: 550; }
+.sections button:active { transform: none; }
+
+.content { min-width: 0; padding-top: 27px; }
+.panel > header { display: flex; align-items: center; min-height: 28px; margin-bottom: 16px; }
+.panel h1 { font-size: 19px; }
+.panel .about { max-width: 60ch; margin: -9px 0 16px; color: var(--mut); }
+.card > h2 { margin: 0; padding: 13px var(--pad) 5px; font-size: 13px; }
+.card > h2 + .row, .card > h2 + .block { border-top: 0; }
+body.searching .panel > header { margin: 0 0 10px; }
+body.searching .panel { margin-bottom: 26px; }
+body.searching .about { display: none; }
+
+.row > .text { flex: 1 1 200px; min-width: 0; }
+.row .text small, .hint { display: block; margin-top: 1px; color: var(--mut); font-size: 12px; line-height: 1.4; }
+.row > .control { flex: none; display: flex; align-items: center; gap: 8px; max-width: 100%; }
+.row select { width: 210px; }
+.row input[type=text], .row input[type=url] { width: 280px; }
+.block { padding: 10px var(--pad) 14px; border-top: 1px solid var(--line); }
+.block > .text { margin-bottom: 9px; }
+.block .text small { display: block; color: var(--mut); font-size: 12px; }
+label.row { cursor: pointer; }
+
+/* Switch */
+input.switch { -webkit-appearance: none; appearance: none; position: relative; width: 36px; height: 21px; border-radius: 99px; background: color-mix(in srgb, var(--fg) 26%, transparent); cursor: pointer; transition: background .15s; }
+input.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .35); transition: transform .15s; }
+input.switch:checked { background: var(--acc); }
+input.switch:checked::after { transform: translateX(15px); }
+
+/* Segmented choice */
+.seg { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--field); }
+.seg button { height: 27px; padding: 0 13px; border: 0; border-radius: 7px; background: transparent; color: var(--mut); font-size: 12.5px; }
+.seg button:hover { background: var(--hover); color: var(--fg); }
+.seg button.on { background: var(--acc); color: var(--on-acc); font-weight: 600; }
+
+/* Slider */
+.range input { -webkit-appearance: none; appearance: none; width: 170px; height: 21px; margin: 0; background: transparent; cursor: pointer; }
+.range input::-webkit-slider-runnable-track { height: 4px; border-radius: 9px; background: linear-gradient(to right, var(--acc) var(--at, 50%), color-mix(in srgb, var(--fg) 24%, transparent) var(--at, 50%)); }
+.range input::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; margin-top: -6.5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .4), 0 0 0 .5px rgba(0, 0, 0, .15); }
+.range output { width: 44px; color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Themes, colours, icons */
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 9px; }
+.themes button { display: block; height: auto; padding: 0 0 6px; overflow: hidden; font-size: 12px; }
+.themes i { display: grid; align-content: center; gap: 5px; height: 46px; margin-bottom: 6px; padding: 0 12px; }
+.themes i::before, .themes i::after { content: ""; display: block; height: 5px; border-radius: 9px; background: var(--t-acc); }
+.themes i::after { width: 62%; background: var(--t-fg); opacity: .55; }
+.themes button.on, .icon-choice.selected { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc); }
+.theme-tools, .theme-tools span, .theme-picture, .theme-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-tools { margin-top: 12px; }
+.theme-tools span { margin-left: auto; }
+.theme-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.theme-editor[hidden] { display: none; }
+.theme-preview { display: flex; flex-direction: column; min-height: 190px; padding: 0 6px 6px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--e-bg); color: var(--e-fg); }
+.tp-bar { display: grid; grid-template-columns: 74px 50px 1fr; gap: 5px; padding: 8px 2px 7px; }
+.tp-bar b { height: 15px; border-radius: 5px; background: color-mix(in srgb, var(--e-acc) 22%, var(--e-bg)); border: 1px solid color-mix(in srgb, var(--e-acc) 42%, transparent); }
+.tp-bar b + b { background: none; border-color: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--e-fg) 14%, transparent); }
+.tp-bar i { grid-column: 1 / -1; height: 17px; border-radius: 6px; background: color-mix(in srgb, var(--e-fg) 8%, transparent); }
+.tp-page { flex: 1; display: grid; place-content: center; justify-items: center; gap: 9px; border-radius: 8px; background: var(--e-image, none) center / cover; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--e-fg) 14%, transparent); }
+.tp-page strong { font-size: 25px; line-height: 1; }
+.tp-page i { width: 150px; height: 20px; border-radius: 8px; background: color-mix(in srgb, var(--e-fg) 8%, var(--e-bg)); }
+.tp-page em { width: 44px; height: 8px; border-radius: 9px; background: var(--e-acc); }
+.theme-form { display: grid; gap: 13px; align-content: start; }
+.theme-form > label { display: grid; gap: 5px; color: var(--mut); font-size: 12px; }
+.theme-form > label input { width: 100%; color: var(--fg); font-size: 13px; }
+.theme-colors { display: flex; flex-wrap: wrap; gap: 14px; }
+.theme-colors label { display: flex; align-items: center; gap: 7px; font-size: 12.5px; cursor: pointer; }
+.theme-colors input { width: 26px; height: 26px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 50%; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.theme-colors input::-webkit-color-swatch-wrapper { padding: 0; }
+.theme-colors input::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.theme-hint { margin: 0; color: var(--mut); font-size: 12px; }
+.theme-actions { justify-content: flex-end; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw { position: relative; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
+.sw:hover { background: var(--c); }
+.sw.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); }
+.sw.auto { width: auto; padding: 0 11px 0 9px; border-radius: 99px; background: var(--c); color: var(--c-on); font-size: 12px; font-weight: 600; }
+.sw.custom { display: grid; place-items: center; overflow: hidden; background: conic-gradient(#f66, #fd6, #6d8, #6cf, #a7f, #f6a, #f66); cursor: pointer; }
+.sw.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.icon-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 10px; }
+.icon-choice { aspect-ratio: 1; width: 100%; height: auto; padding: 0; border-radius: 12px; background-color: transparent; background-position: center; background-size: cover; background-repeat: no-repeat; }
+.icon-choice:hover { background-color: transparent; }
+/* The bare icon is white line art and would vanish on a light page. */
+:root[data-mode=light] .icon-choice[data-icon=patina_bare], :root[data-mode=light] .side img[data-icon=patina_bare] { background-color: #39413a; }
+
+/* Chips and small lists */
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { height: 29px; border-radius: 99px; background: transparent; color: var(--mut); font-size: 12.5px; }
+.chip.on { border-color: color-mix(in srgb, var(--acc) 55%, transparent); background: var(--tint); color: var(--fg); }
+.host { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 3px 0 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--field); font-size: 12.5px; }
+.host button { width: 22px; height: 22px; border-radius: 50%; }
+.host svg { width: 12px; height: 12px; }
+.adder { display: flex; flex-wrap: wrap; gap: 8px; }
+.adder input { flex: 1 1 130px; }
+.chips + .adder, .items + .adder { margin-top: 10px; }
+.items:empty, .chips:empty { display: none; }
+.items .row { min-height: 44px; padding: 6px var(--pad); }
+.items .row .grow { flex: 1; min-width: 0; }
+.items .row a { display: block; color: var(--fg); text-decoration: none; }
+.items .row a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.items .row button:not(.icon) { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.items .none { padding: 8px var(--pad) 14px; color: var(--mut); font-size: 12.5px; }
+.perms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; flex-basis: 100%; }
+.perms label { display: grid; gap: 3px; color: var(--mut); font-size: 11.5px; }
+.perms select { width: 100%; height: 30px; padding-left: 9px; color: var(--fg); font-size: 12.5px; }
+.site { flex-wrap: wrap; row-gap: 7px; }
+.site b { flex: 1; min-width: 0; font-weight: 550; }
+.space input[type=text] { flex: 1; width: auto; margin-left: -8px; padding: 0 8px; border-color: transparent; background: transparent; }
+.space input[type=text]:hover { border-color: var(--line); }
+.space .dot { width: 12px; height: 12px; flex: none; border-radius: 50%; }
+
+/* Shortcuts */
+.kb-row { min-height: 42px; padding: 5px 10px 5px var(--pad); }
+.kb-row .text { flex: 1; }
+.kb-row.dim { opacity: .5; }
+.kb-keys { display: flex; align-items: center; justify-content: flex-end; gap: 3px; min-width: 96px; padding: 0 6px; border-color: transparent; background: transparent; }
+.kb-row.rec .kb-keys { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 24%, transparent); color: var(--acc-text); }
+.kb-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--acc); vertical-align: middle; }
+.kb-clash { color: var(--bad); font-size: 12px; }
+.kb-reset { width: 58px; }
+
+/* Saved / problem message */
+#message { position: fixed; left: 50%; bottom: 22px; z-index: 40; max-width: min(520px, calc(100vw - 32px)); padding: 9px 16px; transform: translateX(-50%); border: 1px solid var(--line); border-radius: 11px; background: color-mix(in srgb, var(--fg) 10%, var(--bg)); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); pointer-events: none; }
+#message[data-state=error] { border-color: var(--bad); }
+
+@media (max-width: 760px) {
+  .settings { display: block; padding: 0 14px 90px; }
+  .side { z-index: 10; max-height: none; margin: 0 -14px; padding: 12px 14px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .side .title { display: none; }
+  .side input { margin-bottom: 8px; }
+  .sections { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .sections::-webkit-scrollbar { display: none; }
+  .sections button { width: auto; flex: none; height: 29px; }
+  .sections svg { display: none; }
+  .theme-editor { grid-template-columns: minmax(0, 1fr); }
+  .content { padding-top: 18px; }
+  .row:not(label):not(.kb-row):not(.keep) { flex-wrap: wrap; row-gap: 7px; }
+  .row:not(label) > .control.wide { flex: 1 1 100%; }
+  .control.wide > * { flex: 1; width: auto !important; }
+  .control.wide > button, .control.wide > output { flex: none; }
+  .seg button { flex: 1; padding: 0 6px; }
+  .perms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+
+<div class="settings">
+  <aside class="side">
+    <div class="title"><img id="current-app-icon" alt=""><h1>Settings</h1></div>
+    <input id="find" type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false">
+    <nav class="sections" aria-label="Settings sections">
+      <button data-panel="general" data-icon="gear">General</button>
+      <button data-panel="appearance" data-icon="brush">Appearance</button>
+      <button data-panel="toolbar" data-icon="toolbar">Toolbar</button>
+      <button data-panel="tabs" data-icon="tabs">Tabs</button>
+      <button data-panel="profiles" data-icon="users">Profiles</button>
+      <button data-panel="spaces" data-icon="spaces">Spaces</button>
+      <button data-panel="search" data-icon="search">Search</button>
+      <button data-panel="privacy" data-icon="lock">Privacy</button>
+      <button data-panel="adblock" data-icon="shield">Ad blocking</button>
+      <button data-panel="sites" data-icon="globe">Sites</button>
+      <button data-panel="shortcuts" data-icon="keys">Shortcuts</button>
+      <button data-panel="library" data-icon="book">Library</button>
+      <button data-panel="integrations" data-icon="puzzle">Extensions</button>
+      <button data-panel="backup" data-icon="box">Backup and reset</button>
+    </nav>
+  </aside>
+
+  <div class="content">
+    <!-- ================= General ================= -->
+    <section class="panel" id="panel-general">
+      <header><h1>General</h1></header>
+      <div class="card">
+        <h2>Startup</h2>
+        <div class="row">
+          <div class="text">When Patina starts</div>
+          <div class="control wide"><select id="startup" data-form="startup" aria-label="When Patina starts">
+            <option value="newtab">Open the New Tab page</option>
+            <option value="homepage">Open the homepage</option>
+            <option value="restore">Continue where you left off</option>
+          </select></div>
+        </div>
+        <div class="row" data-k="home page start">
+          <div class="text">Homepage<small id="homepage-hint">Opened by the Home shortcut.</small></div>
+          <div class="control wide"><input id="homepage" type="url" data-form="homepage" placeholder="https://example.com" aria-label="Homepage" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="row" data-k="session restore tabs crash">
+          <div class="text">Previous session<small id="previous-hint"></small></div>
+          <div class="control"><button id="restore-previous">Reopen tabs</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>New tab</h2>
+        <div class="row" data-k="plus button">
+          <div class="text">When you open a new tab<small>For the + button and <span id="new-tab-key"></span>.</small></div>
+          <div class="control wide"><select id="new-tab-action" aria-label="When you open a new tab">
+            <option value="search">Open the search bar</option>
+            <option value="newtab">Open the New Tab page</option>
+          </select></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Downloads</h2>
+        <div class="row" data-k="download folder location save">
+          <div class="text">Save files to<small id="download-dir" class="clip"></small></div>
+          <div class="control"><button id="download-reset" class="quiet">Use default</button><button id="download-pick">Choose…</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Appearance ================= -->
+    <section class="panel" id="panel-appearance" hidden>
+      <header><h1>Appearance</h1></header>
+      <div class="card">
+        <h2>Theme</h2>
+        <div class="block" data-k="dark light moss dusk paper ocean rose lavender ember graphite sakura nord color">
+          <div class="themes" id="themes" role="group" aria-label="Browser theme"></div>
+          <div class="theme-tools">
+            <button id="theme-new" class="primary">Make a theme</button><button id="theme-import">Add from file…</button><input type="file" id="theme-file" accept=".json,application/json" hidden>
+            <span id="theme-own" hidden><button id="theme-edit">Edit</button><button id="theme-export">Share as file</button><button id="theme-delete">Delete</button></span>
+          </div>
+        </div>
+        <div class="block theme-editor" id="theme-editor" data-k="own custom theme wallpaper picture background colors" hidden>
+          <div class="theme-preview" id="tp" aria-hidden="true"><div class="tp-bar"><b></b><b></b><i></i></div><div class="tp-page"><strong>Aa</strong><i></i><em></em></div></div>
+          <div class="theme-form">
+            <label>Name<input type="text" id="te-name" maxlength="40" autocomplete="off" spellcheck="false"></label>
+            <div class="theme-colors">
+              <label><input type="color" id="te-bg">Background</label>
+              <label><input type="color" id="te-fg">Text</label>
+              <label><input type="color" id="te-accent">Accent</label>
+            </div>
+            <div class="theme-picture"><button id="te-pick">Choose wallpaper…</button><button id="te-match" hidden>Use its colors</button><button id="te-clear" class="quiet" hidden>Remove wallpaper</button><input type="file" id="te-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>
+            <p class="theme-hint" id="te-hint">The wallpaper is shown on the New Tab page.</p>
+            <div class="theme-actions"><button id="te-cancel">Cancel</button><button id="te-save" class="primary">Save theme</button></div>
+          </div>
+        </div>
+        <div class="block" data-k="accent colour color highlight">
+          <div class="text">Accent color</div>
+          <div class="swatches" id="accent-swatches"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>App icon</h2>
+        <div class="block" data-k="dock logo"><div class="icon-choices">__ICON_OPTIONS__</div></div>
+      </div>
+      <div class="card">
+        <h2>Interface</h2>
+        <div class="row range"><div class="text">Text size<small>Tabs and toolbar.</small></div><div class="control wide"><input type="range" min="11" max="16" step="0.5" data-chrome="font" data-default="13" aria-label="Interface text size"><output></output></div></div>
+        <div class="row range"><div class="text">Corner roundness</div><div class="control wide"><input type="range" min="0" max="22" step="1" data-chrome="radius" data-default="11" aria-label="Corner roundness"><output></output></div></div>
+        <label class="row" data-k="round corners frame page border"><div class="text">Rounded page corners<small>Pages float inside the window instead of touching its edges.</small></div><input type="checkbox" class="switch" data-chrome="frame" data-default="true"></label>
+        <label class="row" data-k="motion"><div class="text">Animations</div><input type="checkbox" class="switch" data-chrome="anim" data-default="true"></label>
+      </div>
+    </section>
+
+    <!-- ================= Toolbar ================= -->
+    <section class="panel" id="panel-toolbar" hidden>
+      <header><h1>Toolbar</h1></header>
+      <div class="card">
+        <h2>Layout</h2>
+        <label class="row" data-k="hide auto-hide focus"><div class="text">Minimal toolbar<small>Hides the toolbar until you move the pointer to the edge of the window.</small></div><input type="checkbox" class="switch" id="minimal-chrome" data-form="minimal_chrome"></label>
+        <label class="row" data-k="favorites"><div class="text">Bookmarks bar<small>A row of bookmarks under the address bar.</small></div><input type="checkbox" class="switch" id="p-bookmarks-bar" data-pref="bookmarks_bar"></label>
+        <div class="row"><div class="text">Position</div><div class="control wide"><div class="seg" data-home="chrome_bottom"><button data-v="false">Top</button><button data-v="true">Bottom</button></div></div></div>
+        <div class="row"><div class="text">Size</div><div class="control wide"><div class="seg" data-home="toolbar_scale"><button data-v="0.8">Compact</button><button data-v="1">Regular</button><button data-v="1.2">Large</button></div></div></div>
+        <div class="row"><div class="text">Style</div><div class="control wide"><div class="seg" data-home="ui_style"><button data-v="soft">Soft</button><button data-v="sharp">Sharp</button><button data-v="pill">Pill</button><button data-v="minimal">Minimal</button></div></div></div>
+        <div class="row range" data-k="opacity"><div class="text">Transparency</div><div class="control wide"><input type="range" min="0.72" max="1" step="0.02" data-home="toolbar_opacity" aria-label="Toolbar transparency"><output></output></div></div>
+        <label class="row"><div class="text">Shadow under the toolbar</div><input type="checkbox" class="switch" data-chrome="shadow" data-default="true"></label>
+      </div>
+      <div class="card">
+        <h2>Address bar</h2>
+        <div class="row" data-k="url https"><div class="text">Show</div><div class="control wide"><select data-chrome="url" data-default="full" aria-label="Address shown"><option value="full">Full address</option><option value="nohttp">Address without https://</option><option value="domain">Site name only</option></select></div></div>
+        <div class="row range"><div class="text">Width</div><div class="control wide"><input type="range" min="35" max="100" step="5" data-chrome="omniPct" data-default="100" aria-label="Address bar width"><output></output></div></div>
+        <div class="row"><div class="text">Text alignment</div><div class="control wide"><div class="seg" data-chrome="omniAlign" data-default="left"><button data-v="left">Left</button><button data-v="center">Centered</button></div></div></div>
+      </div>
+      <div class="card">
+        <h2>Buttons</h2>
+        <div class="block" data-k="back forward reload star zoom mini-player shield split settings hide show"><div class="text">Shown in the toolbar<small>Click to show or hide.</small></div><div class="chips" id="button-chips"></div></div>
+        <div class="row"><div class="text">Shape</div><div class="control wide"><div class="seg" data-chrome="btn" data-default="rounded"><button data-v="rounded">Rounded</button><button data-v="square">Square</button><button data-v="circle">Circle</button></div></div></div>
+        <div class="row range"><div class="text">Icon size</div><div class="control wide"><input type="range" min="0.75" max="1.5" step="0.05" data-home="toolbar_icon_scale" aria-label="Toolbar icon size"><output></output></div></div>
+      </div>
+    </section>
+
+    <!-- ================= Tabs ================= -->
+    <section class="panel" id="panel-tabs" hidden>
+      <header><h1>Tabs</h1></header>
+      <div class="card">
+        <h2>Tab strip</h2>
+        <div class="row" data-k="vertical sidebar"><div class="text">Layout</div><div class="control wide"><div class="seg" data-home="tab_layout"><button data-v="horizontal">Default</button><button data-v="compact">Compact</button><button data-v="vertical">Sidebar</button></div></div></div>
+        <div class="row" data-k="density"><div class="text">Spacing</div><div class="control wide"><div class="seg" data-home="tab_density"><button data-v="compact">Tight</button><button data-v="comfortable">Normal</button><button data-v="spacious">Roomy</button></div></div></div>
+        <div class="row"><div class="text">Background</div><div class="control wide"><div class="seg" data-home="tab_style"><button data-v="solid">Solid</button><button data-v="glass">Glass</button><button data-v="clear">Clear</button></div></div></div>
+        <label class="row" data-k="plus"><div class="text">Show the new tab button</div><input type="checkbox" class="switch" id="show-newtab-btn"></label>
+      </div>
+      <div class="card">
+        <h2>Each tab</h2>
+        <div class="row range"><div class="text">Maximum width</div><div class="control wide"><input type="range" min="120" max="340" step="10" data-chrome="tabMax" data-default="230" aria-label="Maximum tab width"><output></output></div></div>
+        <div class="row range"><div class="text">Icon size</div><div class="control wide"><input type="range" min="0.75" max="1.75" step="0.05" data-home="tab_icon_scale" aria-label="Tab icon size"><output></output></div></div>
+        <div class="row"><div class="text">Close button</div><div class="control wide"><select data-chrome="close" data-default="hover" aria-label="Close button"><option value="hover">On hover</option><option value="always">Always</option><option value="never">Hidden</option></select></div></div>
+        <div class="row"><div class="text">Active tab marker</div><div class="control wide"><select data-chrome="marker" data-default="underline" aria-label="Active tab marker"><option value="underline">Underline</option><option value="fill">Filled</option><option value="outline">Outline</option><option value="none">None</option></select></div></div>
+        <label class="row" data-k="favicon"><div class="text">Show site icons</div><input type="checkbox" class="switch" data-chrome="favicons" data-default="true"></label>
+        <label class="row"><div class="text">Tint the active tab with the accent color</div><input type="checkbox" class="switch" data-chrome="accentTab" data-default="false"></label>
+        <label class="row"><div class="text">Icon-only tabs<small>Hides titles.</small></div><input type="checkbox" class="switch" data-chrome="iconTabs" data-default="false"></label>
+        <label class="row"><div class="text">Preview a tab on hover</div><input type="checkbox" class="switch" data-chrome="previews" data-default="true"></label>
+      </div>
+      <div class="card">
+        <h2>Sleeping tabs</h2>
+        <label class="row" data-k="memory battery suspend performance"><div class="text">Put unused tabs to sleep<small>Frees memory. A sleeping tab loads again when you open it.</small></div><input type="checkbox" class="switch" id="p-tab-sleep" data-pref="tab_sleep"></label>
+        <div class="row" id="sleep-after" data-k="memory suspend"><div class="text">Sleep after</div><div class="control wide"><select id="p-sleep-minutes" data-pref="sleep_minutes" aria-label="Sleep after">
+          <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="360">6 hours</option><option value="1440">1 day</option>
+        </select></div></div>
+        <div class="block" id="never-sleep" data-k="memory suspend exception"><div class="text">Never sleep on these sites</div></div>
+      </div>
+    </section>
+
+    <!-- ================= Profiles ================= -->
+    <section class="panel" id="panel-profiles" hidden>
+      <header><h1>Profiles</h1></header>
+      <p class="about">Each profile has its own tabs, history, bookmarks, extensions, sign-ins and settings, in its own window.</p>
+      <div class="card">
+        <h2>Your profiles</h2>
+        <div class="items" id="profiles"></div>
+        <div class="row keep" data-k="new create user account person guest"><div class="text"></div><div class="control"><button id="profile-guest">Open guest window</button><button id="profile-add" class="primary">Add profile</button></div></div>
+      </div>
+      <div class="card">
+        <label class="row" data-k="picker startup who"><div class="text">Choose a profile on startup<small>Asks who is using Patina each time it starts. Turns on by itself when you add a second profile.</small></div><input type="checkbox" class="switch" id="profile-startup"></label>
+      </div>
+    </section>
+
+    <!-- ================= Spaces ================= -->
+    <section class="panel" id="panel-spaces" hidden>
+      <header><h1>Spaces</h1></header>
+      <p class="about">Spaces keep sets of tabs apart, like work and personal. A space with separate cookies has its own sign-ins.</p>
+      <div class="card">
+        <h2>Your spaces</h2>
+        <div class="items" id="spaces"></div>
+      </div>
+      <div class="card">
+        <h2>Add a space</h2>
+        <div class="row" data-k="new create"><div class="text">Name</div><div class="control wide"><input id="space-name" type="text" maxlength="40" placeholder="Work" aria-label="Space name" autocomplete="off"></div></div>
+        <div class="row keep" data-k="new create"><div class="text">Color</div><div class="control"><div class="swatches" id="space-colors"></div></div></div>
+        <label class="row" data-k="isolated container profile login"><div class="text">Separate cookies<small>Sign in to the same site with a different account. This can’t be changed later.</small></div><input type="checkbox" class="switch" id="space-isolated"></label>
+        <div class="row keep" data-k="new create"><div class="text"></div><button id="space-add" class="primary">Add space</button></div>
+      </div>
+    </section>
+
+    <!-- ================= Search ================= -->
+    <section class="panel" id="panel-search" hidden>
+      <header><h1>Search</h1></header>
+      <div class="card">
+        <h2>Search engine</h2>
+        <div class="row" data-k="duckduckgo google bing yahoo brave ecosia default provider"><div class="text">Search with</div><div class="control wide"><select id="engine" aria-label="Search engine">
+          <option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option><option value="yahoo">Yahoo</option><option value="brave">Brave Search</option><option value="ecosia">Ecosia</option><option value="custom">Custom…</option>
+        </select></div></div>
+        <div class="row" id="custom-engine" data-k="url template"><div class="text">Search address<small id="search-hint">Put {} where the search words go.</small></div><div class="control wide"><input id="search" type="url" data-form="search_template" placeholder="https://example.com/search?q={}" aria-label="Custom search address" autocomplete="off" spellcheck="false"></div></div>
+      </div>
+      <div class="card">
+        <h2>Keywords</h2>
+        <div class="block" data-k="shortcut keyword engine yt youtube wikipedia add">
+          <div class="text"><small>Type a keyword, a space and your search in the address bar. For example, “w rust” could search Wikipedia.</small></div>
+          <div class="adder">
+            <input id="engine-name" type="text" maxlength="40" placeholder="Name" aria-label="Engine name" autocomplete="off" style="flex-grow:1">
+            <input id="engine-keyword" type="text" maxlength="20" placeholder="Keyword" aria-label="Keyword" autocomplete="off" spellcheck="false" style="flex:0 1 100px">
+            <input id="engine-template" type="url" placeholder="https://en.wikipedia.org/w/index.php?search={}" aria-label="Search address" autocomplete="off" spellcheck="false" style="flex:3 1 200px">
+            <button id="engine-add">Add</button>
+          </div>
+        </div>
+        <div class="items" id="engines"></div>
+      </div>
+      <div class="card">
+        <h2>Suggestions</h2>
+        <label class="row" data-k="autocomplete history"><div class="text">Suggest from my history while typing<small>Nothing you type is sent anywhere until you press Enter.</small></div><input type="checkbox" class="switch" id="p-sugg" data-pref="search_suggestions"></label>
+        <div class="row"><div class="text">Suggestions shown</div><div class="control wide"><select id="p-count" data-pref="suggestion_count" aria-label="Suggestions shown"><option>4</option><option>6</option><option>8</option><option>10</option><option>12</option></select></div></div>
+        <label class="row"><div class="text">Open searches in a new tab<small>When you search from the search bar.</small></div><input type="checkbox" class="switch" id="p-newtab" data-pref="search_opens_new_tab"></label>
+      </div>
+    </section>
+
+    <!-- ================= Privacy ================= -->
+    <section class="panel" id="panel-privacy" hidden>
+      <header><h1>Privacy</h1></header>
+      <div class="card">
+        <h2>Connections</h2>
+        <label class="row" data-k="secure ssl tls encryption security"><div class="text">Use HTTPS first<small>Tries the encrypted version of a site before the unencrypted one.</small></div><input type="checkbox" class="switch" id="p-https" data-pref="https_first"></label>
+      </div>
+      <div class="card">
+        <h2>History</h2>
+        <label class="row" data-k="record"><div class="text">Save browsing history<small>Private tabs are never saved.</small></div><input type="checkbox" class="switch" id="p-hist" data-pref="record_history"></label>
+        <div class="row keep" data-k="delete"><div class="text">Clear history</div><button id="clear-history">Clear history</button></div>
+        <div class="row keep" data-k="cookies cache site data sign out"><div class="text">Cookies, cache and other data</div><button data-open="clear-data">Delete browsing data…</button></div>
+      </div>
+    </section>
+
+    <!-- ================= Ad blocking ================= -->
+    <section class="panel" id="panel-adblock" hidden>
+      <header><h1>Ad blocking</h1></header>
+      <div class="card">
+        <h2>Blocker</h2>
+        <label class="row" data-k="adblock ads trackers"><div class="text">Block ads<small>Uses EasyList, EasyPrivacy and uBlock Origin’s lists. The number on the toolbar shield is how many were stopped on the page.</small></div><input type="checkbox" class="switch" id="adblock" data-form="adblock_enabled"></label>
+        <label class="row" data-k="cosmetic"><div class="text">Hide empty ad spaces and banners</div><input type="checkbox" class="switch" id="adblock-cosmetic" data-form="adblock_cosmetic"></label>
+        <label class="row" data-k="adblock"><div class="text">Skip YouTube video ads</div><input type="checkbox" class="switch" id="adblock-youtube" data-form="adblock_youtube"></label>
+        <label class="row" data-k="tracking protection"><div class="text">Strict mode<small>Also blocks trackers and more ad addresses. Some sites may not work.</small></div><input type="checkbox" class="switch" id="adblock-strict" data-form="adblock_strict"></label>
+      </div>
+      <div class="card">
+        <h2>Your filters</h2>
+        <div class="block" data-k="custom rules element hide block address easylist"><div class="text"><small>One per line, as in other blockers: <code>||ads.example^</code> blocks an address, <code>example.com##.promo</code> hides part of a site, <code>@@||good.example^</code> allows it again.</small></div>
+          <textarea id="own-filters" rows="6" aria-label="Your filters" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;margin:8px 0;font:12px/1.5 ui-monospace,Menlo,monospace"></textarea>
+          <button id="own-filters-save" disabled>Save filters</button></div>
+      </div>
+      <div class="card">
+        <h2>Paused sites</h2>
+        <div class="block" id="adblock-allow" data-k="allowlist whitelist exception"><div class="text"><small>Ads are not blocked here. You can also Shift-click the shield to pause the site you’re on.</small></div></div>
+      </div>
+    </section>
+
+    <!-- ================= Sites ================= -->
+    <section class="panel" id="panel-sites" hidden>
+      <header><h1>Sites</h1></header>
+      <div class="card">
+        <h2>All sites</h2>
+        <div class="row"><div class="text">Page zoom<small>Used unless a site has its own zoom.</small></div><div class="control wide"><select id="zoom" data-form="zoom" aria-label="Default page zoom"><option value="0.75">75%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></div></div>
+        <label class="row" data-k="user agent mobile"><div class="text">Request desktop websites<small>Applies to pages opened in new tabs.</small></div><input type="checkbox" class="switch" id="desktop" data-form="desktop_mode"></label>
+      </div>
+      <div class="card">
+        <h2>Permissions</h2>
+        <div class="block" data-k="camera microphone location notifications allow block ask"><div class="text"><small>Choose what a site may use. Ask shows a prompt each time. Changes apply when the page loads again.</small></div>
+          <div class="adder"><input id="permission-host" type="text" placeholder="example.com" aria-label="Site to add" autocomplete="off" spellcheck="false"><button id="permission-add">Add site</button></div>
+        </div>
+        <div class="items" id="manager-permissions"></div>
+      </div>
+      <div class="card">
+        <h2>Zoom by site</h2>
+        <div class="items" id="site-zoom"></div>
+      </div>
+    </section>
+
+    <!-- ================= Shortcuts ================= -->
+    <section class="panel" id="panel-shortcuts" hidden>
+      <header><h1>Shortcuts</h1></header>
+      <p class="about">Click a shortcut, then press the new keys. Esc cancels and Backspace turns it off. Tabs 1–9 stay on <span id="kb-digits"></span>.</p>
+      <div class="card">
+        <label class="row" data-k="keyboard keys hotkeys"><div class="text">Keyboard shortcuts<small>When off, websites get every key.</small></div><input type="checkbox" class="switch" id="kb-enabled"></label>
+        <div class="row keep" id="kb-tools" data-k="keyboard default"><input id="kb-filter" type="search" placeholder="Search shortcuts" aria-label="Search shortcuts" autocomplete="off" spellcheck="false" style="flex:1"><button id="kb-reset-all">Reset all</button></div>
+      </div>
+      <div id="kb-list"></div>
+    </section>
+
+    <!-- ================= Library ================= -->
+    <section class="panel" id="panel-library" hidden>
+      <header><h1>Library</h1></header>
+      <div class="card"><div class="row keep" data-k="find"><input id="lib-filter" type="search" placeholder="Search bookmarks, recent history and downloads" aria-label="Search library" autocomplete="off" spellcheck="false" style="flex:1"></div></div>
+      <div class="card">
+        <h2>Bookmarks</h2>
+        <div class="items" id="manager-bookmarks"></div>
+        <div class="row keep" data-k="bookmarks import export folders"><div class="text"><small>Folders, import and export are on the Bookmarks page.</small></div><button data-open="bookmarks">All bookmarks</button></div>
+      </div>
+      <div class="card">
+        <h2>Recent history</h2>
+        <div class="items" id="manager-history"></div>
+        <div class="row keep" data-k="history"><div class="text"></div><button data-open="history">All history</button></div>
+      </div>
+      <div class="card">
+        <h2>Recent downloads</h2>
+        <div class="items" id="manager-downloads"></div>
+        <div class="row keep" data-k="downloads clear"><div class="text"><small>Clearing the list keeps the files.</small></div><button id="clear-finished">Clear finished</button><button id="clear-downloads">Clear list</button><button data-open="downloads">All downloads</button></div>
+      </div>
+    </section>
+
+    <!-- ================= Extensions ================= -->
+    <section class="panel" id="panel-integrations" hidden>
+      <header><h1>Extensions</h1></header>
+      <div class="card">
+        <h2>Browser extensions</h2>
+        <div class="block" id="webext-add" data-k="addon plugin chrome firefox store install crx xpi"><div class="text"><small>Paste the page of an extension in the Chrome Web Store or Firefox Add-ons. Many work as they are, but some rely on functions only Chrome or Firefox has. You can also open the page and press “Add to Patina” in the toolbar.</small></div>
+          <div class="adder"><input id="webext-link" type="text" placeholder="https://addons.mozilla.org/firefox/addon/…" aria-label="Address of an extension" autocomplete="off" spellcheck="false"><button id="webext-install" class="primary">Add</button><button id="webext-pick">From file…</button></div>
+        </div>
+        <div class="row" id="webext-missing" hidden><div class="text"><small>Browser extensions need macOS 15.4 or newer. User scripts work everywhere.</small></div></div>
+        <label class="row" data-k="update extension automatic new version"><div class="text">Keep extensions up to date<small>Asks the store once a day. A version that wants more permissions waits for you.</small></div><input type="checkbox" class="switch" data-pref="extension_updates"></label>
+        <div class="items" id="webext-list"></div>
+      </div>
+      <div class="card">
+        <h2>User scripts</h2>
+        <div class="row keep" data-k="extension addon javascript userscript install"><div class="text">Add a JavaScript file<small>Scripts for Tampermonkey and the like run on the sites in their header, others on every website. Only add files you trust.</small></div><button id="extension-pick">Add…</button><input id="extension-file" type="file" accept=".js,text/javascript" hidden></div>
+        <div class="items" id="manager-extensions"></div>
+      </div>
+      <div class="card">
+        <h2>Discord</h2>
+        <label class="row" data-k="rich presence activity status"><div class="text">Show Patina in Discord activity<small>Discord must be open.</small></div><input type="checkbox" class="switch" id="rich-presence" data-form="rich_presence_enabled"></label>
+        <div class="row"><div class="text">Application ID</div><div class="control wide"><input id="discord-app-id" type="text" data-form="discord_app_id" inputmode="numeric" aria-label="Discord application ID" autocomplete="off" spellcheck="false"></div></div>
+      </div>
+    </section>
+
+    <!-- ================= Backup ================= -->
+    <section class="panel" id="panel-backup" hidden>
+      <header><h1>Backup and reset</h1></header>
+      <div class="card">
+        <h2>Backup</h2>
+        <div class="row keep" data-k="save settings file"><div class="text">Export a backup<small>Settings, bookmarks, history and downloads in one file, saved to your downloads folder. It is not encrypted.</small></div><button id="backup-export">Export</button></div>
+        <div class="row keep" data-k="restore load"><div class="text">Import a backup<small>Replaces your current settings and library.</small></div><button id="backup-pick">Import…</button><input id="backup-file" type="file" accept="application/json,.json" hidden></div>
+      </div>
+      <div class="card">
+        <h2>Reset</h2>
+        <div class="row keep" data-k="default"><div class="text">Reset toolbar and tab look<small>Your theme, bookmarks and shortcuts are kept.</small></div><button id="reset-look">Reset look</button></div>
+      </div>
+    </section>
+
+    <div id="no-results" class="empty" hidden><b>No settings found</b>Try another word.</div>
+  </div>
+</div>
+<div id="message" role="status" aria-live="polite" hidden></div>
+
+<script>__KEYMAP__</script>
+<script>__LUCIDE__</script>
+<script>
+(() => {
+  const THEMES = __THEMES__;
+  const ENGINES = {
+    duckduckgo: 'https://duckduckgo.com/?q={}',
+    google: 'https://www.google.com/search?q={}',
+    bing: 'https://www.bing.com/search?q={}',
+    yahoo: 'https://search.yahoo.com/search?p={}',
+    brave: 'https://search.brave.com/search?q={}',
+    ecosia: 'https://www.ecosia.org/search?q={}',
+  };
+  /** The stored accent that means "use the theme's own accent". */
+  const AUTO_ACCENT = '#b8d0aa';
+  const ACCENTS = ['#8ab4f8', '#c7b6f2', '#f0a9ba', '#ed9b65', '#f3d27a', '#77c6de', '#a4cc91', '#e8eaed', '#ff6b6b'];
+  const SPACE_COLORS = ['#7fb069', '#5b9bd5', '#9b7fd4', '#d9738f', '#e08e45', '#d8b13c', '#4fb0a5', '#8b93a1'];
+  const PERMISSIONS = ['camera', 'microphone', 'location', 'notifications'];
+
+  /** Last known settings, as sent by native. */
+  let S = {};
+  /** Values of the `settings|` form, toolbar/tab look, and shortcuts. */
+  const FORM = {};
+  let HOME = {}, CHROME = {}, KEYS = { map: {}, enabled: true };
+
+  /* ---- Local edits win over echoes ----
+     Native answers each save by sending all settings back. An answer to an older save must not
+     undo a newer edit, so fields changed a moment ago ignore incoming values. */
+  const touched = new Map();
+  const touch = name => touched.set(name, performance.now());
+  const fresh = name => performance.now() - (touched.get(name) ?? -1e9) < 1500;
+  const typing = node => document.activeElement === node && node.matches('input[type=text], input[type=url], textarea');
+
+  /* ---- Messages ---- */
+  let messageTimer = 0;
+  function say(ok, text) {
+    clearTimeout(messageTimer);
+    const box = $('message');
+    box.textContent = text;
+    box.dataset.state = ok ? 'saved' : 'error';
+    box.hidden = !text;
+    messageTimer = setTimeout(() => { box.hidden = true; }, ok ? 2200 : 6000);
+  }
+  window.setSettingsSaveResult = (ok, text) => {
+    // Everything saves by itself, so routine success is silent.
+    if (ok && /^(settings )?saved\.?$/i.test(text)) return;
+    if (!ok) touched.clear();
+    say(ok, text);
+  };
+
+  /* ---- Saving: `settings|`, `home-patch|`, `pref|` ---- */
+  const FORM_KEYS = ['theme', 'startup', 'homepage', 'search_template', 'desktop_mode', 'minimal_chrome', 'new_tab_opens_search', 'zoom', 'discord_app_id', 'rich_presence_enabled', 'adblock_enabled', 'adblock_cosmetic', 'adblock_youtube', 'adblock_strict', 'adblock_allowlist'];
+  let formTimer = 0, homeTimer = 0;
+  function sendForm() {
+    clearTimeout(formTimer);
+    formTimer = 0;
+    if (!post('settings|' + JSON.stringify({ ...FORM, search_engine: engineId() }))) say(false, 'Could not save. Try again.');
+  }
+  function sendHome() {
+    clearTimeout(homeTimer);
+    homeTimer = 0;
+    post('home-patch|' + JSON.stringify({ home: HOME, chrome: CHROME }));
+  }
+  function setForm(name, value) {
+    FORM[name] = value;
+    touch(name);
+    clearTimeout(formTimer);
+    formTimer = setTimeout(sendForm, 350);
+  }
+  function setHome(name, value) { HOME[name] = value; touch('home'); laterHome(); }
+  function setChrome(name, value) { CHROME[name] = value; touch('home'); laterHome(); }
+  function laterHome() { clearTimeout(homeTimer); homeTimer = setTimeout(sendHome, 140); }
+  /** Leaving the page or closing the tab must not lose the last edit. */
+  function flush() {
+    const node = document.activeElement;
+    if (node && node.dataset && node.dataset.form && typing(node)) commitText(node);
+    if (formTimer) sendForm();
+    if (homeTimer) sendHome();
+  }
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  function setPref(name, value) {
+    S[name] = value;
+    touch(name);
+    post('pref|' + name + '|' + (typeof value === 'boolean' ? (value ? 1 : 0) : value));
+  }
+
+  /* ---- Text fields that must hold a valid address ---- */
+  const web = text => { try { return isWeb(new URL(text).href); } catch (_) { return false; } };
+  const withScheme = text => text && !/^[a-z][a-z0-9+.-]*:/i.test(text) ? 'https://' + text : text;
+  const CHECKS = {
+    homepage: text => web(text) ? '' : 'Enter a web address, like https://example.com.',
+    search_template: text => !text.includes('{}') ? 'Add {} where the search words go.' : web(text.replace('{}', 'test')) ? '' : 'Enter a web address that contains {}.',
+  };
+  const HINTS = { homepage: 'homepage-hint', search_template: 'search-hint' };
+  const hintText = {};
+  for (const [name, id] of Object.entries(HINTS)) hintText[name] = $(id).textContent;
+  function showProblem(name, node, problem) {
+    node.classList.toggle('bad', !!problem);
+    const hint = $(HINTS[name]);
+    hint.textContent = problem || hintText[name];
+    hint.style.color = problem ? 'var(--bad)' : '';
+  }
+  /** Save a text field; invalid text stays on screen with an explanation and is not sent. */
+  function commitText(node) {
+    const name = node.dataset.form, check = CHECKS[name];
+    let value = node.value.trim();
+    if (check) {
+      value = withScheme(value);
+      const problem = check(value);
+      showProblem(name, node, problem);
+      if (problem) return;
+      if (node.value !== value) node.value = value;
+    }
+    if (FORM[name] !== value) setForm(name, value);
+  }
+
+  /* ---- Generic bindings ---- */
+  const custom = node => {
+    const value = node.dataset.chrome ? CHROME[node.dataset.chrome] : HOME[node.dataset.home];
+    return value === undefined || value === null ? node.dataset.default : value;
+  };
+  function unit(node) {
+    const value = Number(node.value);
+    node.style.setProperty('--at', (value - node.min) / (node.max - node.min) * 100 + '%');
+    if (node.dataset.chrome === 'omniPct') return value >= 100 ? 'Full' : value + '%';
+    if (node.dataset.home === 'toolbar_opacity') return Math.round((1 - value) * 100) + '%';
+    if (/scale/.test(node.dataset.home || '')) return Math.round(value * 100) + '%';
+    return value + ' px';
+  }
+  function saveCustom(node, raw) {
+    let value = raw;
+    if (node.dataset.home === 'chrome_bottom') value = raw === 'true';
+    else if (node.type === 'checkbox') value = node.checked;
+    else if (node.type === 'range' || node.dataset.home === 'toolbar_scale') value = Number(raw);
+    if (node.dataset.chrome) setChrome(node.dataset.chrome, value); else setHome(node.dataset.home, value);
+  }
+
+  document.addEventListener('input', event => {
+    const node = event.target, data = node.dataset;
+    if (data.form) {
+      if (node.type === 'checkbox') setForm(data.form, node.checked);
+      else if (node.tagName === 'SELECT') setForm(data.form, data.form === 'zoom' ? Number(node.value) : node.value);
+      else if (!CHECKS[data.form]) setForm(data.form, node.value.trim());
+      else {
+        // Save as soon as the address is valid; complain only once the field is left.
+        const text = node.value.trim();
+        if (!CHECKS[data.form](text)) { showProblem(data.form, node, ''); setForm(data.form, text); }
+      }
+    } else if (data.pref) {
+      setPref(data.pref, node.type === 'checkbox' ? node.checked : Number(node.value));
+      if (data.pref === 'tab_sleep') $('sleep-after').hidden = !node.checked;
+    } else if (data.chrome || data.home) {
+      saveCustom(node, node.value);
+      const output = node.parentElement.querySelector('output');
+      if (output) output.textContent = unit(node);
+    }
+  });
+  document.addEventListener('focusout', event => {
+    if (event.target.dataset && event.target.dataset.form && event.target.matches('input[type=url], input[type=text]')) commitText(event.target);
+  });
+  document.addEventListener('click', event => {
+    const choice = event.target.closest('.seg button');
+    if (choice) { saveCustom(choice.parentElement, choice.dataset.v); fillCustom(); return; }
+    const link = event.target.closest('[data-open]');
+    if (link) post('page|' + link.dataset.open);
+  });
+
+  function fillCustom() {
+    document.querySelectorAll('.seg').forEach(group => {
+      const value = String(custom(group));
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', group.closest('.row').querySelector('.text').textContent);
+      group.querySelectorAll('button').forEach(button => {
+        const on = button.dataset.v === value;
+        button.classList.toggle('on', on);
+        button.setAttribute('aria-pressed', String(on));
+      });
+    });
+    document.querySelectorAll('input[data-chrome], input[data-home], select[data-chrome]').forEach(node => {
+      const value = custom(node);
+      if (node.type === 'checkbox') node.checked = String(value) !== 'false';
+      else if (value !== undefined) node.value = value;
+      const output = node.parentElement.querySelector('output');
+      if (output) output.textContent = unit(node);
+    });
+    const hidden = CHROME.hide || {};
+    $('show-newtab-btn').checked = !hidden.newtab;
+    $('button-chips').replaceChildren(...BUTTONS.map(([key, label]) => el('button', {
+      class: 'chip' + (hidden[key] ? '' : ' on'), 'data-k': key, text: label, 'aria-pressed': String(!hidden[key]),
+      onclick: () => { hide(key, !hidden[key]); fillCustom(); $('button-chips').querySelector('[data-k="' + key + '"]').focus(); },
+    })));
+    fillAccents();
+  }
+  const BUTTONS = [['back', 'Back'], ['forward', 'Forward'], ['reload', 'Reload'], ['star', 'Bookmark'], ['zoom', 'Zoom'], ['pip', 'Mini-player'], ['shield', 'Ad shield'], ['split', 'Split view'], ['profile', 'Profile'], ['extensions', 'Extensions'], ['settings', 'Settings']];
+  const hide = (key, value) => setChrome('hide', { ...CHROME.hide, [key]: value });
+  $('show-newtab-btn').addEventListener('input', event => hide('newtab', !event.target.checked));
+
+  /* ---- Theme, accent, icon ---- */
+  const luminance = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b;
+  };
+  const readable = hex => luminance(hex) > .18 ? '#14170f' : '#ffffff';
+  const isAuto = () => (HOME.toolbar_accent || AUTO_ACCENT).toLowerCase() === AUTO_ACCENT;
+  /** Repaint this page in the chosen theme straight away. */
+  function applyTheme() {
+    const theme = THEMES[FORM.theme] || THEMES.dark, root = document.documentElement;
+    const accent = isAuto() ? theme.acc : HOME.toolbar_accent;
+    for (const [name, value] of Object.entries({ bg: theme.bg, fg: theme.fg, mut: theme.mut, line: theme.line, acc: accent, 'on-acc': readable(accent) })) root.style.setProperty('--' + name, value);
+    root.dataset.mode = theme.dark ? 'dark' : 'light';
+    document.querySelectorAll('#themes button').forEach(button => {
+      const on = button.dataset.theme === FORM.theme;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+  }
+  const BUILT_IN = Object.keys(THEMES);
+  const useTheme = id => { FORM.theme = id; touch('theme'); post('theme-use|' + id); applyTheme(); fillAccents(); fillThemes(); };
+  function fillThemes() {
+    for (const id of Object.keys(THEMES)) if (!BUILT_IN.includes(id)) delete THEMES[id];
+    const own = S.custom_themes || [];
+    for (const theme of own) THEMES[theme.id] = theme.palette;
+    const names = Object.fromEntries(own.map(theme => [theme.id, theme.name]));
+    const focused = document.activeElement && document.activeElement.dataset.theme;
+    $('themes').replaceChildren(...Object.entries(THEMES).map(([id, theme]) => {
+      const sample = el('i');
+      sample.style.cssText = 'background:' + theme.bg + ';--t-acc:' + theme.acc + ';--t-fg:' + theme.fg;
+      const on = id === FORM.theme;
+      return el('button', { 'data-theme': id, class: on ? 'on' : '', 'aria-pressed': String(on), onclick: () => useTheme(id) }, sample, names[id] || id[0].toUpperCase() + id.slice(1));
+    }));
+    if (focused) { const button = $('themes').querySelector('[data-theme="' + focused + '"]'); if (button) button.focus(); }
+    $('theme-own').hidden = !names[FORM.theme];
+  }
+
+  /* Editor. EDIT.image: null = unchanged, '' = none, otherwise the new picture. */
+  let EDIT = null;
+  const PARTS = { bg: 'te-bg', fg: 'te-fg', accent: 'te-accent' };
+  function drawEditor() {
+    const style = $('tp').style, picture = EDIT.image === null ? EDIT.saved : EDIT.image;
+    style.setProperty('--e-bg', EDIT.bg); style.setProperty('--e-fg', EDIT.fg); style.setProperty('--e-acc', EDIT.accent);
+    style.setProperty('--e-image', picture ? 'url("' + picture + '")' : 'none');
+    for (const [key, id] of Object.entries(PARTS)) $(id).value = EDIT[key];
+    $('te-match').hidden = $('te-clear').hidden = !picture;
+    $('te-pick').textContent = picture ? 'Change wallpaper…' : 'Choose wallpaper…';
+    const [x, y] = [luminance(EDIT.bg) + .05, luminance(EDIT.fg) + .05];
+    $('te-hint').textContent = Math.max(x, y) / Math.min(x, y) < 4.5 ? 'This text is hard to read on the background, so Patina will adjust it.' : 'The wallpaper is shown on the New Tab page.';
+  }
+  function editTheme(theme) {
+    const now = THEMES[FORM.theme] || THEMES.dark;
+    EDIT = theme ? { id: theme.id, name: theme.name, bg: theme.bg, fg: theme.fg, accent: theme.accent, image: null, saved: '' } : { id: '', name: '', bg: now.bg, fg: now.fg, accent: isAuto() ? now.acc : HOME.toolbar_accent, image: '', saved: '' };
+    $('te-name').value = EDIT.name;
+    $('te-name').placeholder = 'My theme';
+    $('theme-editor').hidden = false;
+    drawEditor();
+    if (theme && theme.wallpaper) post('theme-image|' + theme.id);
+    $('theme-editor').scrollIntoView({ block: 'nearest' });
+    $('te-name').focus({ preventScroll: true });
+  }
+  window.themeImage = (id, image) => { if (EDIT && EDIT.id === id) { EDIT.saved = image; drawEditor(); } };
+  const closeEditor = () => { EDIT = null; $('theme-editor').hidden = true; $('theme-new').focus({ preventScroll: true }); };
+  for (const [key, id] of Object.entries(PARTS)) $(id).addEventListener('input', () => { EDIT[key] = $(id).value; drawEditor(); });
+  $('theme-new').addEventListener('click', () => editTheme(null));
+  $('theme-edit').addEventListener('click', () => editTheme(S.custom_themes.find(theme => theme.id === FORM.theme)));
+  $('theme-export').addEventListener('click', () => post('theme-export|' + FORM.theme));
+  confirmTwice($('theme-delete'), 'Delete it?', () => { touched.delete('theme'); closeEditor(); post('theme-remove|' + FORM.theme); });
+  $('te-cancel').addEventListener('click', closeEditor);
+  $('te-save').addEventListener('click', () => {
+    const { id, bg, fg, accent, image } = EDIT;
+    touched.delete('theme');
+    post('theme-save|' + JSON.stringify({ id, name: $('te-name').value.trim(), bg, fg, accent, ...(image === null ? {} : { image }) }));
+    closeEditor();
+  });
+  $('te-pick').addEventListener('click', () => $('te-file').click());
+  $('te-clear').addEventListener('click', () => { EDIT.image = ''; drawEditor(); });
+  $('te-match').addEventListener('click', () => { matchPicture(EDIT.image || EDIT.saved); });
+  $('te-file').addEventListener('change', event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file || !EDIT) return;
+    const url = URL.createObjectURL(file), picture = new Image();
+    picture.onload = () => {
+      URL.revokeObjectURL(url);
+      const size = Math.min(1, 2560 / Math.max(picture.width, picture.height)), canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(picture.width * size));
+      canvas.height = Math.max(1, Math.round(picture.height * size));
+      const context = canvas.getContext('2d');
+      context.fillStyle = EDIT ? EDIT.bg : '#000';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+      if (!EDIT) return;
+      const wasEmpty = !(EDIT.image || EDIT.saved);
+      EDIT.image = [.84, .7, .5].map(quality => canvas.toDataURL('image/jpeg', quality)).find(data => data.length < 5e6) || canvas.toDataURL('image/jpeg', .3);
+      drawEditor();
+      // A new theme starts with the colors of its first picture.
+      if (wasEmpty && !EDIT.id) matchPicture(EDIT.image);
+    };
+    picture.onerror = () => { URL.revokeObjectURL(url); say(false, 'This picture could not be opened.'); };
+    picture.src = url;
+  });
+  const hsl = (h, s, l) => {
+    const part = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, '0'); };
+    return '#' + part(0) + part(8) + part(4);
+  };
+  /** Background from the picture's overall tone, accent from its strongest color. */
+  function matchPicture(source) {
+    const picture = new Image();
+    picture.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 48;
+      const context = canvas.getContext('2d');
+      context.drawImage(picture, 0, 0, 48, 48);
+      const pixels = context.getImageData(0, 0, 48, 48).data, hues = Array.from({ length: 24 }, () => ({ weight: 0, x: 0, y: 0, s: 0 }));
+      let light = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const [r, g, b] = [pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255], max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+        light += l;
+        if (d < .04) continue;
+        const s = d / (1 - Math.abs(2 * l - 1)), h = ((max === r ? (g - b) / d + 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6) * 60;
+        const bucket = hues[Math.floor(h / 15) % 24], weight = d;
+        bucket.weight += weight; bucket.s += s * weight;
+        bucket.x += Math.cos(h * Math.PI / 180) * weight; bucket.y += Math.sin(h * Math.PI / 180) * weight;
+      }
+      light /= pixels.length / 4;
+      const ranked = [...hues].sort((a, b) => b.weight - a.weight), hue = bucket => (Math.atan2(bucket.y, bucket.x) * 180 / Math.PI + 360) % 360;
+      const main = ranked[0], gray = main.weight < 12, bright = light > .62;
+      // A second color that is clearly different makes the better accent.
+      const far = ranked.find(b => b.weight > main.weight * .25 && Math.abs((hue(b) - hue(main) + 540) % 360 - 180) > 40) || main;
+      const base = gray ? 220 : hue(main), spot = gray ? 220 : hue(far);
+      if (!EDIT) return;
+      EDIT.bg = hsl(base, gray ? .05 : .2, bright ? .92 : .15);
+      EDIT.fg = hsl(base, gray ? .04 : .15, bright ? .14 : .93);
+      EDIT.accent = hsl(spot, gray ? .12 : Math.max(.35, Math.min(.65, far.s / far.weight)), bright ? .38 : .72);
+      drawEditor();
+    };
+    picture.src = source;
+  }
+  $('theme-import').addEventListener('click', () => $('theme-file').click());
+  $('theme-file').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 12e6) return say(false, 'This is not a theme file.');
+    touched.delete('theme');
+    post('theme-import|' + await file.text());
+  });
+  function setAccent(color) { setHome('toolbar_accent', color); fillAccents(); applyTheme(); }
+  function fillAccents() {
+    const themeAccent = (THEMES[FORM.theme] || THEMES.dark).acc, now = (HOME.toolbar_accent || '').toLowerCase();
+    const swatch = (color, on, props, ...inner) => {
+      const node = el(props.tag || 'button', { ...props, tag: null, class: 'sw' + (props.class || '') + (on ? ' on' : '') }, ...inner);
+      node.style.setProperty('--c', color);
+      if (!/custom/.test(props.class || '')) node.style.background = color;
+      return node;
+    };
+    const auto = swatch(themeAccent, isAuto(), { class: ' auto', text: 'Match theme', onclick: () => setAccent(AUTO_ACCENT) });
+    auto.style.setProperty('--c-on', readable(themeAccent));
+    const picker = el('input', { type: 'color', id: 'accent-custom', 'aria-label': 'Custom accent color', value: isAuto() ? themeAccent : now });
+    // Only the page and the message follow the picker while it is open; rebuilding would close it.
+    picker.addEventListener('input', () => { setHome('toolbar_accent', picker.value); applyTheme(); });
+    picker.addEventListener('change', fillAccents);
+    if (document.activeElement && document.activeElement.id === 'accent-custom' && fresh('home')) return;
+    $('accent-swatches').replaceChildren(auto,
+      ...ACCENTS.map(color => swatch(color, now === color, { title: color, 'aria-label': 'Accent ' + color, onclick: () => setAccent(color) })),
+      swatch(now, !isAuto() && !ACCENTS.includes(now), { tag: 'label', class: ' custom', title: 'Custom color' }, picker));
+  }
+  window.selectIconVisual = id => {
+    document.querySelectorAll('.icon-choice').forEach(button => {
+      const on = button.dataset.icon === id;
+      button.classList.toggle('selected', on);
+      button.setAttribute('aria-pressed', String(on));
+      if (on) $('current-app-icon').dataset.icon = id;
+      if (on) $('current-app-icon').src = button.style.backgroundImage.replace(/^url\(["']?/, '').replace(/["']?\)$/, '');
+    });
+  };
+  window.selectIcon = window.chooseIcon = id => { post('app-icon|' + id); selectIconVisual(id); };
+
+  /* ---- Small list helpers ---- */
+  const removeButton = (label, onclick) => el('button', { class: 'icon quiet', title: label, 'aria-label': label, onclick }, glyph('close'));
+  function fillItems(id, rows, none) {
+    $(id).replaceChildren(...(rows.length ? rows : none ? [el('div', { class: 'none', text: none })] : []));
+  }
+  const cleanHost = text => text.trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, '').split(/[/?#:]/)[0].replace(/^www\./, '').replace(/^\.+|\.+$/g, '');
+  const validHost = name => /^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(name) && name.length <= 253;
+
+  /** Removable chips of site names plus an "add" field (accepts several, pasted or typed). */
+  function hostList(id, read, write) {
+    const chips = el('div', { class: 'chips' });
+    const input = el('input', { type: 'text', placeholder: 'example.com', 'aria-label': 'Site to add', autocomplete: 'off', spellcheck: 'false' });
+    const add = () => {
+      const names = input.value.split(/[\s,]+/).map(cleanHost).filter(Boolean);
+      if (!names.length) { input.focus(); return; }
+      if (!names.every(validHost)) { input.classList.add('bad'); say(false, 'Enter a site name, like example.com.'); return; }
+      input.value = '';
+      input.classList.remove('bad');
+      write([...new Set([...read(), ...names])]);
+      draw();
+    };
+    input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); add(); } });
+    input.addEventListener('input', () => input.classList.remove('bad'));
+    $(id).append(chips, el('div', { class: 'adder' }, input, el('button', { text: 'Add', onclick: add })));
+    function draw() {
+      chips.replaceChildren(...read().map(name => el('span', { class: 'host' }, name,
+        removeButton('Remove ' + name, () => { write(read().filter(other => other !== name)); draw(); }))));
+    }
+    return draw;
+  }
+  const drawPaused = hostList('adblock-allow', () => FORM.adblock_allowlist || [], list => setForm('adblock_allowlist', list));
+  const drawAwake = hostList('never-sleep', () => S.never_sleep || [], list => {
+    S.never_sleep = list;
+    touch('never_sleep');
+    post('never-sleep|' + JSON.stringify(list));
+  });
+
+  /* ---- General ---- */
+  $('new-tab-action').addEventListener('input', event => setForm('new_tab_opens_search', event.target.value === 'search'));
+  $('new-tab-key').textContent = comboParts('Mod+T').join(MAC ? '' : '+');
+  $('restore-previous').addEventListener('click', () => post('restore-previous'));
+  $('download-pick').addEventListener('click', () => post('download-dir|pick'));
+  $('download-reset').addEventListener('click', () => post('download-dir|reset'));
+  function fillGeneral() {
+    const count = S.previous_tabs || 0, any = S.can_restore_previous ?? count > 0;
+    $('restore-previous').disabled = !any;
+    $('previous-hint').textContent = !any ? 'There are no tabs to reopen.' : (count ? plural(count, 'tab') : 'Tabs') + ' from the last time Patina was open.';
+    const folder = S.download_dir || S.download_folder || 'Your Downloads folder';
+    $('download-dir').textContent = folder;
+    $('download-dir').title = folder;
+    $('download-reset').hidden = !S.download_dir;
+  }
+
+  /* ---- Profiles ---- */
+  function fillProfiles() {
+    const { list, current, show } = S.profiles;
+    fillItems('profiles', list.map(profile => el('div', { class: 'row keep' },
+      avatar(profile, 30),
+      el('div', { class: 'text clip', text: profile.name }),
+      profile.id === current ? el('span', { class: 'badge on', text: 'This window' }) : el('button', { text: 'Open', onclick: () => post('profile|open:' + profile.id) }),
+      el('button', { class: 'icon quiet', title: 'Edit', 'aria-label': 'Edit ' + profile.name, onclick: () => post('profile|edit:' + profile.id) }, glyph('edit')))));
+    $('profile-startup').checked = show;
+  }
+  $('profile-add').addEventListener('click', () => post('profile|new'));
+  $('profile-guest').addEventListener('click', () => post('profile|guest'));
+  $('profile-startup').addEventListener('input', event => { S.profiles.show = event.target.checked; post('profile|startup:' + (event.target.checked ? 1 : 0)); });
+
+  /* ---- Spaces ---- */
+  let spaceColor = SPACE_COLORS[0];
+  function fillSpaceColors() {
+    $('space-colors').replaceChildren(...SPACE_COLORS.map(color => {
+      const node = el('button', { class: 'sw' + (color === spaceColor ? ' on' : ''), title: color, 'aria-label': 'Color ' + color, 'aria-pressed': String(color === spaceColor), onclick: () => { spaceColor = color; fillSpaceColors(); } });
+      node.style.cssText = '--c:' + color + ';background:' + color;
+      return node;
+    }));
+  }
+  function fillSpaces() {
+    if ($('spaces').contains(document.activeElement) && typing(document.activeElement)) return;
+    const spaces = S.spaces || [];
+    fillItems('spaces', spaces.map(space => {
+      const dot = el('span', { class: 'dot' });
+      if (/^#[0-9a-f]{6}$/i.test(space.color)) dot.style.background = space.color;
+      const name = el('input', { type: 'text', value: space.name, maxlength: '40', 'aria-label': 'Name of this space', autocomplete: 'off' });
+      name.addEventListener('change', () => {
+        const text = name.value.trim();
+        if (!text) { name.value = space.name; return; }
+        space.name = text;
+        post('space-rename|' + space.id + '|' + enc(text));
+      });
+      name.addEventListener('keydown', event => { if (event.key === 'Enter') name.blur(); });
+      const remove = el('button', { text: 'Remove', disabled: spaces.length < 2, title: spaces.length < 2 ? 'Patina needs at least one space' : null });
+      confirmTwice(remove, 'Remove for good?', () => post('space-remove|' + space.id));
+      return el('div', { class: 'row space keep' }, dot, name, space.isolated ? el('span', { class: 'badge', text: 'Separate cookies' }) : null, remove);
+    }));
+  }
+  function addSpace() {
+    const name = $('space-name').value.trim();
+    if (!name) { $('space-name').focus(); say(false, 'Give the space a name.'); return; }
+    post('space-add|' + JSON.stringify({ name, color: spaceColor, isolated: $('space-isolated').checked }));
+    $('space-name').value = '';
+    $('space-isolated').checked = false;
+  }
+  $('space-add').addEventListener('click', addSpace);
+  $('space-name').addEventListener('keydown', event => { if (event.key === 'Enter') addSpace(); });
+
+  /* ---- Search engines ---- */
+  let customEngine = false;
+  const engineId = () => Object.keys(ENGINES).find(id => ENGINES[id] === FORM.search_template)
+    || ((S.search_engines || []).find(engine => engine.template === FORM.search_template) || {}).keyword || 'custom';
+  function fillEngine() {
+    const id = customEngine ? 'custom' : engineId(), select = $('engine');
+    // The user's own engines can be the default too; they go just before "Custom…".
+    select.querySelectorAll('[data-own]').forEach(option => option.remove());
+    for (const { keyword, name } of S.search_engines || []) {
+      if (!ENGINES[keyword] && keyword !== 'custom') select.lastElementChild.before(el('option', { value: keyword, text: name, 'data-own': true }));
+    }
+    select.value = id;
+    $('custom-engine').hidden = id !== 'custom';
+  }
+  $('engine').addEventListener('input', event => {
+    const id = event.target.value;
+    customEngine = id === 'custom';
+    if (!customEngine) {
+      const template = ENGINES[id] || S.search_engines.find(engine => engine.keyword === id).template;
+      FORM.search_template = template;
+      touch('search_template');
+      $('search').value = template;
+      showProblem('search_template', $('search'), '');
+      post('engine|' + id);
+    }
+    fillEngine();
+    if (customEngine) $('search').select();
+  });
+  function fillEngines() {
+    fillItems('engines', (S.search_engines || []).map(engine => el('div', { class: 'row keep' },
+      el('kbd', { text: engine.keyword }),
+      el('div', { class: 'grow' }, el('div', { class: 'clip', text: engine.name }), el('div', { class: 'sub clip', text: engine.template, title: engine.template })),
+      removeButton('Remove ' + engine.name, () => {
+        post('engine-remove|' + engine.keyword);
+        S.search_engines = S.search_engines.filter(other => other !== engine);
+        fillEngines();
+        fillEngine();
+      }))));
+  }
+  function addEngine() {
+    const keyword = $('engine-keyword').value.trim().replace(/^[!@]/, '').toLowerCase(), template = withScheme($('engine-template').value.trim().replace('%s', '{}'));
+    const name = $('engine-name').value.trim() || host(template.replace('{}', ''));
+    const problem = !/^[\p{L}\p{N}]+$/u.test(keyword) ? 'Use only letters and numbers in the keyword.'
+      : (S.search_engines || []).some(engine => engine.keyword === keyword) ? 'That keyword is already used.'
+        : CHECKS.search_template(template);
+    if (problem) { say(false, problem); return; }
+    const engine = { name, keyword, template };
+    post('engine-add|' + JSON.stringify(engine));
+    S.search_engines = [...(S.search_engines || []), engine];
+    for (const id of ['engine-name', 'engine-keyword', 'engine-template']) $(id).value = '';
+    fillEngines();
+    fillEngine();
+  }
+  $('engine-add').addEventListener('click', addEngine);
+  for (const id of ['engine-name', 'engine-keyword', 'engine-template']) $(id).addEventListener('keydown', event => { if (event.key === 'Enter') addEngine(); });
+
+  /* ---- Privacy ---- */
+  confirmTwice($('clear-history'), 'Clear it all?', () => { post('library|clear-history'); S.history = []; fillLibrary(); say(true, 'History cleared.'); });
+
+  /* ---- Site permissions and zoom ---- */
+  /** Sites shown even when every choice is the default, which native does not store. */
+  const drafts = {};
+  const savePermission = (name, rules) => post('permission-save|' + JSON.stringify({ host: name, ...rules }));
+  function fillPermissions() {
+    const sites = Object.entries({ ...drafts, ...S.site_permissions });
+    fillItems('manager-permissions', sites.map(([name, stored]) => {
+      const rules = {};
+      for (const kind of PERMISSIONS) rules[kind] = String(stored[kind] || 'ask').toLowerCase();
+      return el('div', { class: 'row site keep' },
+        el('b', { class: 'clip', text: name }),
+        removeButton('Remove ' + name, () => {
+          post('permission-remove|' + name);
+          delete drafts[name];
+          if (S.site_permissions) delete S.site_permissions[name];
+          fillPermissions();
+        }),
+        el('div', { class: 'perms' }, ...PERMISSIONS.map(kind => {
+          const select = el('select', {}, ...['ask', 'allow', 'block'].map(value => el('option', { value, text: value[0].toUpperCase() + value.slice(1), selected: rules[kind] === value })));
+          select.addEventListener('input', () => {
+            rules[kind] = select.value;
+            drafts[name] = { ...rules };
+            S.site_permissions = { ...S.site_permissions, [name]: { ...rules } };
+            touch('site_permissions');
+            savePermission(name, rules);
+          });
+          return el('label', {}, kind[0].toUpperCase() + kind.slice(1), select);
+        })));
+    }), 'No sites have their own permissions.');
+  }
+  function addPermission() {
+    const name = cleanHost($('permission-host').value);
+    if (!validHost(name)) { say(false, 'Enter a site name, like example.com.'); $('permission-host').focus(); return; }
+    $('permission-host').value = '';
+    if (drafts[name] || (S.site_permissions || {})[name]) { say(true, name + ' is already in the list.'); return; }
+    // Nothing to save yet: these are the defaults. The first change is what gets stored.
+    drafts[name] = { camera: 'ask', microphone: 'ask', location: 'ask', notifications: 'block' };
+    fillPermissions();
+  }
+  $('permission-add').addEventListener('click', addPermission);
+  $('permission-host').addEventListener('keydown', event => { if (event.key === 'Enter') addPermission(); });
+  function fillZooms() {
+    fillItems('site-zoom', Object.entries(S.site_zoom || {}).map(([name, zoom]) => el('div', { class: 'row keep' },
+      el('div', { class: 'grow clip', text: name }), el('span', { class: 'sub', text: Math.round(zoom * 100) + '%' }),
+      removeButton('Reset zoom for ' + name, () => { post('zoom-remove|' + name); delete S.site_zoom[name]; fillZooms(); }))),
+    'Zoom in or out on a page and Patina remembers it here.');
+  }
+
+  /* ---- Library ---- */
+  const openLink = (url, title) => el('a', { class: 'clip', href: '#', text: title || url, title: url, onclick: event => { event.preventDefault(); post('open|' + enc(url)); } });
+  function fillLibrary() {
+    const words = $('lib-filter').value.toLowerCase().split(/\s+/).filter(Boolean);
+    /** Newest first with original positions, which is what the native messages refer to. */
+    const pickRecent = (items, text) => (items || []).map((item, index) => ({ item, index })).reverse()
+      .filter(({ item }) => words.every(word => text(item).toLowerCase().includes(word))).slice(0, words.length ? 30 : 6);
+    const none = words.length ? 'Nothing matches.' : 'Nothing here yet.';
+    fillItems('manager-bookmarks', pickRecent(S.bookmarks, mark => mark.title + ' ' + mark.url).map(({ item, index }) => el('div', { class: 'row keep' },
+      tile(item.url), el('div', { class: 'grow' }, openLink(item.url, item.title)),
+      removeButton('Remove bookmark', () => { post('library|remove-bookmark|' + index); S.bookmarks.splice(index, 1); fillLibrary(); }))), none);
+    fillItems('manager-history', pickRecent(S.history, visit => visit.title + ' ' + visit.url).map(({ item }) => el('div', { class: 'row keep' },
+      tile(item.url), el('div', { class: 'grow' }, openLink(item.url, item.title)), el('span', { class: 'sub', text: host(item.url) }))), none);
+    fillItems('manager-downloads', pickRecent(S.downloads, file => file.path + ' ' + file.url).map(({ item, index }) => {
+      const button = (text, message) => el('button', { text, onclick: () => post(message + '|' + index) });
+      const drop = message => () => { post(message + '|' + index); S.downloads.splice(index, 1); fillLibrary(); };
+      const row = el('div', { class: 'row keep' }, el('div', { class: 'grow' },
+        el('div', { class: 'clip', text: String(item.path || '').split(/[\\/]/).pop() || item.url, title: item.url }), el('div', { class: 'sub', text: item.status })));
+      if (item.status === 'Complete') {
+        const trash = el('button', { text: 'Delete file' });
+        confirmTwice(trash, 'Delete from disk?', drop('download-delete'));
+        row.append(button('Open', 'download-open'), button('Show', 'download-reveal'), trash);
+      } else if (item.status !== 'Downloading') row.append(button('Retry', 'download-retry'));
+      if (item.status !== 'Downloading') row.append(removeButton('Remove from list', drop('download-remove')));
+      return row;
+    }), none);
+  }
+  $('lib-filter').addEventListener('input', fillLibrary);
+  $('clear-finished').addEventListener('click', () => post('library|clear-completed-downloads'));
+  confirmTwice($('clear-downloads'), 'Clear the list?', () => post('library|clear-downloads'));
+
+  /* ---- Browser extensions ---- */
+  function fillWebext() {
+    const { available, list } = S.webext || { available: false, list: [] };
+    $('webext-add').hidden = !available;
+    $('webext-missing').hidden = available;
+    fillItems('webext-list', list.map(extension => {
+      const toggle = el('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Use ' + extension.name });
+      toggle.checked = extension.enabled;
+      toggle.addEventListener('input', () => post('webext-toggle|' + extension.id));
+      const icon = extension.icon ? el('img', { src: extension.icon, alt: '', width: 28, height: 28, style: 'flex:none;object-fit:contain' }) : glyph('puzzle');
+      const command = (name, text) => el('button', { text, onclick: () => post(name + '|' + extension.id) });
+      const remove = el('button', { text: 'Remove' });
+      confirmTwice(remove, 'Remove it?', () => post('webext-remove|' + extension.id));
+      return el('div', { class: 'row keep' }, icon,
+        el('div', { class: 'text' }, extension.name + ' ', el('span', { style: 'color:var(--mut)', text: extension.version }), el('small', extension.problem ? { style: 'color:var(--bad)', text: extension.problem } : { text: extension.waiting ? 'A new version asks for more permissions. Choose Update to see them.' : extension.description })),
+        el('div', { class: 'control', style: 'flex-wrap:wrap;justify-content:flex-end' }, ...[extension.enabled && command('webext-options', 'Options'), command('webext-pin', extension.hidden ? 'Show button' : 'Hide button'), extension.store && command('webext-update', 'Update'), remove, toggle].filter(Boolean)));
+    }), 'No extensions added.');
+  }
+  const installLink = () => { const link = $('webext-link').value.trim(); if (link) post('webext-link|' + link); };
+  $('webext-install').addEventListener('click', installLink);
+  $('webext-link').addEventListener('keydown', event => { if (event.key === 'Enter') installLink(); });
+  $('webext-pick').addEventListener('click', () => post('webext-pick'));
+
+  /* ---- Own filters ---- */
+  $('own-filters').value = S.adblock_custom || '';
+  $('own-filters').addEventListener('input', () => { $('own-filters-save').disabled = false; });
+  $('own-filters-save').addEventListener('click', () => { $('own-filters-save').disabled = true; post('filters-save|' + JSON.stringify($('own-filters').value)); });
+
+  /* ---- Extensions and backup ---- */
+  function fillExtensions() {
+    fillItems('manager-extensions', (S.extensions || []).map(extension => {
+      const toggle = el('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Run ' + extension.name });
+      toggle.checked = !!extension.enabled;
+      toggle.addEventListener('input', () => post('extension-toggle|' + extension.name));
+      const remove = el('button', { text: 'Remove' });
+      confirmTwice(remove, 'Remove it?', () => post('extension-remove|' + extension.name));
+      return el('div', { class: 'row keep' }, el('div', { class: 'grow clip', text: extension.name + '.js' }), remove, toggle);
+    }), 'No scripts added.');
+  }
+  function readFile(input, limit, done) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > limit) { say(false, 'That file is too large.'); return; }
+    file.text().then(text => done(text, file.name), () => say(false, 'That file could not be read.'));
+  }
+  $('extension-pick').addEventListener('click', () => $('extension-file').click());
+  $('extension-file').addEventListener('change', event => readFile(event.target, 5e6, (code, name) =>
+    post('extension-add|' + JSON.stringify({ name: name.replace(/\.js$/i, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80), code }))));
+  $('backup-export').addEventListener('click', () => post('backup-export'));
+  $('backup-pick').addEventListener('click', () => $('backup-file').click());
+  $('backup-file').addEventListener('change', event => readFile(event.target, 5e7, text => post('backup-import|' + JSON.stringify(text))));
+  confirmTwice($('reset-look'), 'Reset the look?', () => {
+    CHROME = {};
+    touch('home');
+    fillCustom();
+    sendHome();
+    say(true, 'Toolbar and tab look reset.');
+  });
+
+  /* ---- Shortcuts ---- */
+  let recording = null;
+  const actions = () => window.__patinaKeyActions || [];
+  const comboOf = action => typeof KEYS.map[action[0]] === 'string' ? KEYS.map[action[0]] : action[2];
+  const spoken = combo => comboParts(combo).join(MAC ? '' : '+');
+  function record(id) {
+    recording = id;
+    window.__patinaRecording = !!id;
+    // Native must pause its menu shortcuts, or ⌘T would open a tab instead of being recorded.
+    post('kb-recording|' + (id ? 1 : 0));
+    fillKeys();
+  }
+  function saveKeys(note) {
+    touch('keys');
+    post('keybinds|' + JSON.stringify(KEYS));
+    fillKeys();
+    say(true, note);
+  }
+  function fillKeys() {
+    const filter = $('kb-filter').value.toLowerCase(), groups = new Map(), uses = {};
+    for (const action of actions()) {
+      const combo = comboOf(action);
+      if (combo) uses[combo] = (uses[combo] || 0) + 1;
+      if (filter && !(action[3] + ' ' + spoken(combo) + ' ' + combo).toLowerCase().includes(filter)) continue;
+      if (!groups.has(action[4])) groups.set(action[4], []);
+      groups.get(action[4]).push(action);
+    }
+    $('kb-list').replaceChildren(...[...groups].map(([name, list]) => el('div', { class: 'card' }, el('h2', { text: name }), ...list.map(action => {
+      const [id, , , label] = action, combo = comboOf(action), changed = typeof KEYS.map[id] === 'string';
+      const text = el('div', { class: 'text', text: label });
+      if (changed) text.append(el('i', { class: 'kb-dot', title: 'Changed' }));
+      const keys = el('button', { class: 'kb-keys', 'data-id': id, title: 'Click to change', 'aria-label': label + ': ' + (spoken(combo) || 'off') + '. Change', onclick: () => record(recording === id ? null : id) },
+        ...(recording === id ? ['Press keys…'] : combo ? keycaps(combo) : [el('span', { class: 'sub', text: 'Off' })]));
+      const reset = el('button', { class: 'kb-reset quiet', 'data-reset': id, text: 'Reset', onclick: () => { delete KEYS.map[id]; saveKeys('Shortcut reset.'); } });
+      if (!changed) reset.style.visibility = 'hidden';
+      return el('div', { class: 'row kb-row' + (recording === id ? ' rec' : '') + (KEYS.enabled ? '' : ' dim'), 'data-k': 'shortcut keyboard ' + spoken(combo) },
+        text, combo && uses[combo] > 1 ? el('span', { class: 'kb-clash', text: 'Used twice' }) : null, reset, keys);
+    }))), ...(groups.size ? [] : [el('div', { class: 'empty', text: 'No shortcuts match.' })]));
+    if (searching()) filterSettings();
+  }
+  window.__patinaRecord = event => {
+    if (!recording) return;
+    if (event.key === 'Escape') { record(null); return; }
+    const action = actions().find(entry => entry[0] === recording);
+    if ((event.key === 'Backspace' || event.key === 'Delete') && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      KEYS.map[recording] = '';
+      record(null);
+      saveKeys(action[3] + ' turned off.');
+      return;
+    }
+    const combo = window.__patinaCombo ? window.__patinaCombo(event) : '';
+    if (!combo) return;
+    if (!/(^|\+)(Mod|Alt)\+/.test(combo) && !/^F\d{1,2}$/.test(combo)) {
+      say(false, 'Add ' + (MAC ? '⌘ or ⌥' : 'Ctrl or Alt') + ' so typing still works.');
+      return;
+    }
+    if (/^Mod\+[1-9]$/.test(combo)) { say(false, spoken(combo) + ' always switches tabs.'); return; }
+    let note = action[3] + ' set to ' + spoken(combo) + '.';
+    for (const other of actions()) {
+      if (other[0] !== recording && comboOf(other) === combo) {
+        KEYS.map[other[0]] = '';
+        note += ' ' + other[3] + ' used it and is now off.';
+      }
+    }
+    if (combo === action[2]) delete KEYS.map[recording]; else KEYS.map[recording] = combo;
+    record(null);
+    saveKeys(note);
+  };
+  addEventListener('keydown', event => {
+    if (recording && !event.__patinaDone) { event.preventDefault(); event.stopPropagation(); window.__patinaRecord(event); }
+  }, true);
+  // The clicked button may already have been redrawn, so look at the path and not at its parents.
+  document.addEventListener('click', event => { if (recording && !event.composedPath().includes($('kb-list'))) record(null); });
+  addEventListener('blur', () => { if (recording) record(null); });
+  $('kb-filter').addEventListener('input', fillKeys);
+  $('kb-enabled').addEventListener('input', event => {
+    KEYS.enabled = event.target.checked;
+    saveKeys(KEYS.enabled ? 'Shortcuts are on.' : 'Shortcuts are off. Websites get every key.');
+  });
+  $('kb-reset-all').addEventListener('click', () => { KEYS.map = {}; saveKeys('All shortcuts are back to normal.'); });
+  $('kb-digits').append(...keycaps('Mod+1'), '–', ...keycaps('Mod+9'));
+
+  /* ---- Sections and search ---- */
+  const nav = [...document.querySelectorAll('.sections button')], panels = [...document.querySelectorAll('.panel')];
+  const ALIASES = { tabsettings: 'tabs', browsing: 'general', more: 'integrations', extensions: 'integrations', keys: 'shortcuts', permissions: 'sites', downloads: 'general' };
+  let section = 'general';
+  const searching = () => !!$('find').value.trim();
+  window.showPanel = window.openPanel = name => {
+    name = ALIASES[name] || name;
+    if (!panels.some(panel => panel.id === 'panel-' + name)) name = 'general';
+    const moved = name !== section || searching();
+    section = name;
+    if (searching()) { $('find').value = ''; filterSettings(); }
+    if (recording) record(null);
+    panels.forEach(panel => { panel.hidden = panel.id !== 'panel-' + name; });
+    nav.forEach(button => {
+      const on = button.dataset.panel === name;
+      button.classList.toggle('active', on);
+      if (on) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
+      if (on && button.parentElement.scrollWidth > button.parentElement.clientWidth) button.scrollIntoView({ block: 'nearest', inline: 'center' });
+    });
+    if (moved) scrollTo(0, 0);
+    try { sessionStorage.setItem('section', name); } catch (_) {}
+  };
+  nav.forEach(button => {
+    button.prepend(glyph(button.dataset.icon));
+    button.addEventListener('click', () => showPanel(button.dataset.panel));
+  });
+
+  /** Show every matching row from all sections at once. */
+  function filterSettings() {
+    const words = $('find').value.toLowerCase().split(/\s+/).filter(Boolean);
+    const active = words.length > 0;
+    document.body.classList.toggle('searching', active);
+    let total = 0;
+    for (const panel of panels) {
+      const title = panel.querySelector('h1').textContent.toLowerCase();
+      let inPanel = 0;
+      for (const card of panel.querySelectorAll('.card')) {
+        const heading = card.querySelector('h2'), context = title + ' ' + (heading ? heading.textContent.toLowerCase() : '');
+        let inCard = 0;
+        for (const row of card.querySelectorAll(':scope > .row, :scope > .block, :scope > .items')) {
+          const text = (context + ' ' + row.textContent + ' ' + (row.dataset.k || '')).toLowerCase();
+          const hit = !active || words.every(word => text.includes(word));
+          row.classList.toggle('miss', !hit);
+          if (hit && !row.matches('.items:empty') && !row.hidden) inCard++;
+        }
+        card.classList.toggle('miss', active && !inCard);
+        inPanel += inCard;
+      }
+      panel.hidden = active ? !inPanel : panel.id !== 'panel-' + section;
+      total += inPanel;
+    }
+    nav.forEach(button => button.classList.toggle('active', !active && button.dataset.panel === section));
+    $('no-results').hidden = !active || total > 0;
+  }
+  document.head.append(el('style', { text: '.miss { display: none !important; }' }));
+  $('find').addEventListener('input', () => { filterSettings(); scrollTo(0, 0); });
+  $('find').addEventListener('keydown', event => {
+    if (event.key === 'Escape' && searching()) { event.preventDefault(); $('find').value = ''; filterSettings(); }
+  });
+
+  /* ---- Data from native ---- */
+  window.loadSettings = data => {
+    for (const [name, value] of Object.entries(data)) if (!fresh(name)) S[name] = value;
+    for (const name of FORM_KEYS) if (data[name] !== undefined && !fresh(name)) FORM[name] = data[name];
+    if (data.app_icon) selectIconVisual(data.app_icon);
+    document.querySelectorAll('[data-form]').forEach(node => {
+      const value = FORM[node.dataset.form];
+      if (value === undefined || typing(node) || node.classList.contains('bad')) return;
+      if (node.type === 'checkbox') node.checked = value === true;
+      else {
+        node.value = String(value);
+        // A zoom set from the menu may not be one of the presets.
+        if (node.id === 'zoom' && node.value !== String(value)) { node.append(new Option(Math.round(value * 100) + '%', value)); node.value = String(value); }
+      }
+    });
+    $('new-tab-action').value = FORM.new_tab_opens_search === false ? 'newtab' : 'search';
+    if (!fresh('sleep_minutes')) S.sleep_minutes = data.sleep_minutes ?? Math.round((((data.perf || {}).suspend_after_secs) ?? S.sleep_minutes * 60) / 60);
+    document.querySelectorAll('[data-pref]').forEach(node => {
+      const value = S[node.dataset.pref];
+      if (value === undefined || value === null || Number.isNaN(value)) return;
+      if (node.type === 'checkbox') node.checked = value === true;
+      else {
+        if (![...node.options].some(option => option.value === String(value))) node.append(new Option(node.id === 'p-sleep-minutes' ? plural(value, 'minute') : value, value));
+        node.value = String(value);
+      }
+    });
+    $('sleep-after').hidden = S.tab_sleep === false;
+    drawPaused();
+    drawAwake();
+    fillGeneral();
+    fillEngine();
+    fillEngines();
+    fillProfiles();
+    fillSpaces();
+    fillZooms();
+    fillThemes();
+    applyTheme();
+  };
+  window.loadManagers = data => {
+    for (const name of ['bookmarks', 'history', 'downloads', 'extensions', 'webext']) if (data[name]) S[name] = data[name];
+    fillLibrary();
+    fillWebext();
+    fillExtensions();
+  };
+  window.loadPermissionManagers = data => {
+    if (data.site_permissions && !fresh('site_permissions')) S.site_permissions = data.site_permissions;
+    if (!$('manager-permissions').contains(document.activeElement)) fillPermissions();
+  };
+  window.loadCustom = data => {
+    if (!fresh('home')) {
+      HOME = { ...data.home };
+      CHROME = { ...data.chrome };
+      fillCustom();
+      applyTheme();
+    }
+    if (!fresh('keys')) KEYS = { map: { ...data.keybinds }, enabled: data.keybinds_enabled !== false };
+    $('kb-enabled').checked = KEYS.enabled;
+    if (!recording) fillKeys();
+  };
+  /** One call that does all four. */
+  window.patinaSettings = data => {
+    loadSettings(data);
+    loadManagers(data);
+    loadPermissionManagers(data);
+    loadCustom(data);
+  };
+
+  fillSpaceColors();
+  patinaSettings(__DATA__);
+  let start = '__PANEL__';
+  if (!start) try { start = sessionStorage.getItem('section') || 'general'; } catch (_) { start = 'general'; }
+  showPanel(start);
+})();
+</script>

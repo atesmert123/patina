@@ -1,0 +1,266 @@
+<style>
+main.history { max-width: 860px; }
+#list { position: relative; outline: 0; }
+.day, .visit { position: absolute; left: 0; right: 0; display: flex; align-items: center; }
+.day { height: 48px; padding: 14px 6px 0 10px; font-size: 13px; font-weight: 650; }
+.day .sub { margin-left: 8px; font-weight: 400; }
+.day button { height: 26px; margin-left: auto; padding: 0 9px; font-size: 12px; opacity: 0; }
+.day:hover button, .day button:focus-visible, .day button.armed { opacity: 1; }
+.visit { height: 42px; gap: 11px; padding: 0 6px 0 10px; border-radius: 10px; }
+.visit:hover { background: var(--hover); }
+.visit.picked { background: var(--tint); }
+#list:focus-visible .visit.current { box-shadow: inset 0 0 0 2px var(--acc); }
+.visit time { flex: none; width: 62px; color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.visit a { flex: 0 1 auto; min-width: 60px; color: var(--fg); text-decoration: none; }
+.visit a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.visit .site { flex: 1 1 90px; min-width: 0; }
+.visit .icon { opacity: 0; }
+.visit:hover .icon, .visit.current .icon, .visit .icon:focus-visible { opacity: 1; }
+#summary { margin: -6px 10px 0; }
+@media (max-width: 620px) {
+  .visit { gap: 9px; padding-left: 6px; }
+  .visit .site { flex-basis: 40px; }
+}
+</style>
+<main class="history">
+  <header class="bar">
+    <h1>History</h1>
+    <input id="q" type="search" placeholder="Search history" aria-label="Search history" autocomplete="off" spellcheck="false" autofocus>
+    <button id="clear">Clear all</button>
+  </header>
+  <p id="summary" class="sub" aria-live="polite"></p>
+  <div id="list" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Visited pages"></div>
+  <div id="empty" class="empty" hidden></div>
+</main>
+<div id="selbar" class="selbar" role="toolbar" aria-label="Selected pages" hidden>
+  <span id="selcount"></span>
+  <button id="deselect" class="quiet">Cancel</button>
+  <button id="remove" class="primary">Delete</button>
+</div>
+<script>
+(() => {
+  const DAY_H = 48, VISIT_H = 42, OVERSCAN = 500;
+  const list = $('list'), query = $('q');
+  /** Newest first: {title, url, ts, text} */
+  let visits = [];
+  /** What is on screen in order: {day, label, count} or {visit}, each with its top offset. */
+  let rows = [];
+  let current = -1, anchor = -1;
+  const picked = new Set();
+  const nodes = new Map();
+
+  const setData = data => {
+    visits = data.map(([title, url, ts]) => ({ title, url, ts, text: (title + ' ' + url).toLowerCase() }));
+  };
+
+  const midnight = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayKey = ts => ts ? midnight(new Date(ts * 1000)).getTime() : 0;
+  function dayLabel(key) {
+    if (!key) return 'Earlier';
+    const date = new Date(key), now = new Date();
+    const age = Math.round((midnight(now) - date) / 864e5);
+    if (age === 0) return 'Today';
+    if (age === 1) return 'Yesterday';
+    const options = { weekday: 'long', month: 'long', day: 'numeric' };
+    if (date.getFullYear() !== now.getFullYear()) options.year = 'numeric';
+    return date.toLocaleDateString(undefined, options);
+  }
+  const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+
+  function layout() {
+    const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let top = 0, day = null, shown = 0;
+    rows = [];
+    for (const visit of visits) {
+      if (!words.every(word => visit.text.includes(word))) continue;
+      const key = dayKey(visit.ts);
+      if (!day || day.day !== key) {
+        day = { day: key, label: dayLabel(key), count: 0, top, height: DAY_H };
+        rows.push(day);
+        top += DAY_H;
+      }
+      day.count++;
+      shown++;
+      rows.push({ visit, top, height: VISIT_H });
+      top += VISIT_H;
+    }
+    current = Math.min(current, rows.length - 1);
+    list.style.height = top + 'px';
+    list.hidden = !shown;
+    $('empty').hidden = !!shown;
+    $('empty').replaceChildren(
+      el('b', { text: visits.length ? 'Nothing found' : 'No history yet' }),
+      visits.length ? 'Try a different word or part of the address.' : 'Pages you visit will show up here.');
+    $('summary').textContent = words.length && shown ? plural(shown, 'result') : '';
+    $('clear').disabled = !visits.length;
+    nodes.forEach(node => node.remove());
+    nodes.clear();
+    paint();
+  }
+
+  function rowNode(row, index) {
+    let node;
+    if (row.visit) {
+      const { title, url, ts } = row.visit;
+      const box = el('input', { type: 'checkbox', tabindex: '-1', 'aria-label': 'Select' });
+      box.checked = picked.has(row.visit);
+      box.addEventListener('click', event => pick(index, event.shiftKey));
+      const link = siteLink(url, title, 'clip');
+      link.tabIndex = -1;
+      node = el('div', { class: 'visit', role: 'option', id: 'r' + index },
+        box,
+        el('time', { text: ts ? clock.format(new Date(ts * 1000)) : '' }),
+        tile(url),
+        link,
+        el('span', { class: 'site sub clip', text: host(url) }),
+        el('button', { class: 'icon quiet', tabindex: '-1', title: 'Remove from history', 'aria-label': 'Remove from history', onclick: () => removeOne(row.visit) }, glyph('close')));
+      node.classList.toggle('picked', box.checked);
+      node.classList.toggle('current', index === current);
+      node.setAttribute('aria-selected', String(box.checked));
+    } else {
+      const button = el('button', { class: 'quiet', text: 'Delete day' });
+      confirmTwice(button, 'Delete ' + plural(row.count, 'page') + '?', () => removeMany(rows.filter(r => r.visit && dayKey(r.visit.ts) === row.day).map(r => r.visit)));
+      node = el('div', { class: 'day', role: 'presentation' }, row.label, el('span', { class: 'sub', text: plural(row.count, 'page') }), button);
+    }
+    node.style.top = row.top + 'px';
+    return node;
+  }
+
+  /** Index of the first row that ends below `y`. */
+  function rowAt(y) {
+    let low = 0, high = rows.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (rows[middle].top + rows[middle].height <= y) low = middle + 1; else high = middle;
+    }
+    return low;
+  }
+
+  /** Keep only the rows near the viewport in the document. */
+  function paint() {
+    const offset = -list.getBoundingClientRect().top;
+    const first = rowAt(offset - OVERSCAN), limit = offset + innerHeight + OVERSCAN;
+    const wanted = new Set();
+    for (let i = first; i < rows.length && rows[i].top < limit; i++) {
+      wanted.add(i);
+      if (!nodes.has(i)) {
+        const node = rowNode(rows[i], i);
+        nodes.set(i, node);
+        list.append(node);
+      }
+    }
+    nodes.forEach((node, i) => {
+      if (!wanted.has(i)) { node.remove(); nodes.delete(i); }
+    });
+  }
+
+  function refreshMarks() {
+    nodes.forEach((node, i) => {
+      const visit = rows[i].visit;
+      if (!visit) return;
+      const on = picked.has(visit);
+      node.classList.toggle('picked', on);
+      node.classList.toggle('current', i === current);
+      node.setAttribute('aria-selected', String(on));
+      node.querySelector('input').checked = on;
+    });
+    $('selbar').hidden = !picked.size;
+    $('selcount').textContent = plural(picked.size, 'page') + ' selected';
+  }
+
+  function pick(index, range) {
+    const visit = rows[index].visit;
+    if (range && anchor >= 0 && rows[anchor]) {
+      const [from, to] = [Math.min(anchor, index), Math.max(anchor, index)];
+      for (let i = from; i <= to; i++) if (rows[i].visit) picked.add(rows[i].visit);
+    } else if (picked.has(visit)) picked.delete(visit);
+    else picked.add(visit);
+    anchor = current = index;
+    refreshMarks();
+  }
+
+  function removeOne(visit) {
+    post('history-del|' + enc(visit.url));
+    forget(other => other.url === visit.url);
+  }
+  function removeMany(chosen) {
+    if (!chosen.length) return;
+    post('history-del-many|' + JSON.stringify(chosen.map(({ url, ts }) => [url, ts])));
+    const gone = new Set(chosen);
+    forget(visit => gone.has(visit));
+  }
+  function forget(test) {
+    visits = visits.filter(visit => !test(visit));
+    picked.forEach(visit => { if (test(visit)) picked.delete(visit); });
+    layout();
+    if (current >= 0 && rows[current] && !rows[current].visit) move(1);
+    refreshMarks();
+  }
+
+  function move(step) {
+    let next = current;
+    do { next += Math.sign(step); } while (rows[next] && !rows[next].visit);
+    if (Math.abs(step) > 1) {
+      next = Math.max(0, Math.min(rows.length - 1, current + step));
+      while (rows[next] && !rows[next].visit) next++;
+    }
+    if (!rows[next]) return false;
+    current = next;
+    const top = list.getBoundingClientRect().top + rows[current].top;
+    if (top < 110) scrollBy(0, top - 110);
+    else if (top + VISIT_H > innerHeight - 80) scrollBy(0, top + VISIT_H - innerHeight + 80);
+    paint();
+    refreshMarks();
+    list.setAttribute('aria-activedescendant', 'r' + current);
+    return true;
+  }
+
+  list.addEventListener('keydown', event => {
+    if (event.target !== list) return;
+    const page = Math.max(1, Math.floor(innerHeight / VISIT_H) - 4);
+    const row = rows[current];
+    const command = event.metaKey || event.ctrlKey;
+    if (event.key === 'ArrowDown') move(1);
+    else if (event.key === 'ArrowUp') { if (!move(-1)) { query.focus(); scrollTo(0, 0); } }
+    else if (event.key === 'PageDown') move(page);
+    else if (event.key === 'PageUp') move(-page);
+    else if (event.key === 'Home') { current = -1; move(1); }
+    else if (event.key === 'End') { current = rows.length; move(-1); }
+    else if (event.key === 'Enter' && row) nodes.get(current).querySelector('a').click();
+    else if (event.key === ' ' && row) pick(current, event.shiftKey);
+    else if (event.key === 'a' && command) { rows.forEach(r => { if (r.visit) picked.add(r.visit); }); refreshMarks(); }
+    else if ((event.key === 'Backspace' || event.key === 'Delete') && (picked.size || row)) {
+      if (picked.size) $('remove').click(); else removeOne(row.visit);
+    }
+    else if (event.key === 'Escape' && picked.size) deselect();
+    else if (event.key === 'Escape') query.focus();
+    else return;
+    event.preventDefault();
+  });
+  list.addEventListener('focus', () => { if (current < 0) move(1); });
+  query.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown') { event.preventDefault(); current = -1; list.focus(); }
+  });
+  query.addEventListener('input', () => {
+    current = anchor = -1;
+    picked.clear();
+    layout();
+    refreshMarks();
+  });
+
+  function deselect() { picked.clear(); refreshMarks(); }
+  $('deselect').addEventListener('click', deselect);
+  $('remove').addEventListener('click', () => removeMany([...picked]));
+  confirmTwice($('clear'), 'Clear everything?', () => { post('history-clear'); forget(() => true); });
+
+  // Browsers send these at most once per frame, so no extra throttling is needed.
+  addEventListener('scroll', paint, { passive: true });
+  addEventListener('resize', paint);
+
+  /** Optional: native may push a fresh list ([[title, url, ts], …], newest first). */
+  window.historyUpdate = data => { picked.clear(); setData(data); layout(); refreshMarks(); };
+
+  setData(__DATA__);
+  layout();
+})();
+</script>
